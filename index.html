@@ -1,0 +1,933 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>UAS Analyze Trace</title>
+<meta name="claude:search" content="محلل ملفات OTDR بصيغة SOR للألياف الضوئية. ترفع الملف فيعرض المنحنى والأحداث ويقارنها بحدود القبول ويحفظ التقارير. بالعربي والإنجليزي والفرنسي.">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:dark;--bg:#0e1338;--card:#171e55;--ink:#e8eaf6;--mute:#a9b0d6;--line:#2b3578;--acc:#9aa8ff;--red:#f0323f;--bad:#ff7b6e;--warn:#f0b44c;--ok:#5cd099}
+:root[data-theme="light"]{color-scheme:light;--bg:#eef0f8;--card:#fff;--ink:#141a3d;--mute:#566082;--line:#cdd2e8;--acc:#1f2a6b;--red:#a3202b;--bad:#c0362c;--warn:#a86a00;--ok:#1d7a4c}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0e1338;--card:#171e55;--ink:#e8eaf6;--mute:#a9b0d6;--line:#2b3578;--acc:#9aa8ff;--red:#f0323f;--bad:#ff7b6e;--warn:#f0b44c;--ok:#5cd099}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0e1338;--card:#171e55;--ink:#e8eaf6;--mute:#a9b0d6;--line:#2b3578;--acc:#9aa8ff;--red:#f0323f;--bad:#ff7b6e;--warn:#f0b44c;--ok:#5cd099}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,Tahoma,sans-serif}
+main{max-width:640px;margin:auto;padding:16px}
+h1{font-size:1.5rem;margin:0}h2{font-size:1.1rem;margin:20px 0 8px}
+section,.item{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}
+label{display:block;font-size:.9rem;color:var(--mute)}
+nav{display:flex;gap:6px}nav[hidden]{display:none}#start button{padding:18px}nav button{font-size:.85rem;padding:6px}
+select,input{width:100%;font:inherit;padding:6px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px}
+.row{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;align-items:end}
+button{width:100%;font:inherit;font-weight:700;padding:10px;margin-top:12px;border:0;border-radius:8px;background:var(--acc);color:var(--bg);cursor:pointer}
+button:disabled{opacity:.5}
+img{max-width:100%;margin-top:8px;border-radius:6px}
+.item{border-inline-start:5px solid var(--ok)}
+.bad{border-inline-start-color:var(--bad)}.warn{border-inline-start-color:var(--warn)}
+svg{width:100%;height:60px;direction:ltr}
+header{display:flex;gap:12px;align-items:center;direction:ltr;padding-bottom:14px;border-bottom:3px solid var(--red)}
+body{font-family:"IBM Plex Sans Arabic",system-ui,Tahoma,sans-serif}h1{font-size:1.25rem}button,input,select{font-family:inherit}
+#start{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}#start[hidden]{display:none}
+#start button{margin:0;min-height:124px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:14px}
+#start button span:first-child{font-size:2rem}#start button:first-child{grid-column:1/-1;background:var(--acc);color:var(--bg);border-bottom:4px solid var(--red)}
+nav{margin-top:10px}nav button{margin:0;background:var(--card);color:var(--acc);border:1px solid var(--line)}
+section{border-radius:14px;padding:16px}input[type=file]{padding:14px;border-style:dashed}
+button:focus-visible{outline:3px solid var(--red)}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-top:12px}summary{font-weight:700;cursor:pointer}ol{padding-inline-start:20px}svg.fig{height:auto;margin-top:8px;direction:ltr}
+header{direction:inherit}#burger{width:44px;height:44px;margin:0;padding:0;font-size:1.4rem;background:var(--card);color:var(--acc);border:1px solid var(--line);border-radius:10px;flex:none}
+#start{display:flex;flex-direction:column;align-items:center;text-align:center;margin-top:48px;gap:6px}#start[hidden]{display:none}
+#scrim{position:fixed;inset:0;z-index:30;background:rgba(0,0,0,.45)}#scrim[hidden]{display:none}
+#drawer{position:fixed;z-index:31;top:0;bottom:0;inset-inline-start:0;width:80%;max-width:300px;background:var(--card);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);display:block;overflow:auto;visibility:hidden;transform:translateX(-100%);transition:transform .2s,visibility .2s}
+[dir=rtl] #drawer{transform:translateX(100%)}#drawer.open{visibility:visible;transform:none}
+#drawer .dh{display:flex;gap:10px;align-items:center;padding:16px;border-bottom:3px solid var(--red);direction:ltr}
+#drawer button{display:flex;gap:12px;align-items:center;width:100%;margin:0;padding:16px;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--line);border-radius:0;text-align:start;font-weight:400}
+#drawer .dh svg{width:40px!important;height:40px!important;flex:none}
+.shot{position:relative;overflow:hidden;border-radius:8px;border:1px solid var(--line);margin-top:10px;direction:ltr}.shot img,.shot .ov{display:block;width:100%;height:auto}.shot .ov{position:absolute;inset:0}
+.zw{overflow:auto;border-radius:8px;border:1px solid var(--line);margin-top:10px}.zw .shot{width:240%;margin:0;border:0;border-radius:0}
+.lg{list-style:none;padding:0;display:flex;gap:10px;flex-wrap:wrap;margin:10px 0;direction:ltr}.lg li{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:6px 12px}.lg b{background:#ffb300;color:#000;border-radius:50%;padding:1px 8px;margin-inline-end:6px}
+.zoom{margin:8px 0 0;background:var(--card);color:var(--acc);border:1px solid var(--line)}
+a.item{display:block;color:var(--ink);text-decoration:none}a.item div{color:var(--acc);font-weight:700}
+#q{margin-top:12px;padding:12px;border-radius:12px}#qr button{display:flex;gap:12px;align-items:center;margin-top:6px;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:400;text-align:start}
+#splash{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(circle at 50% 38%,#2b3896,#1f2a6b 48%,#101544);color:#fff;direction:ltr;transition:opacity .4s}
+#splash svg{width:min(44vw,180px);height:auto;margin:0;animation:spIn .7s ease-out both}
+#splash .t{font-size:clamp(1rem,4.6vw,1.35rem);font-weight:700;letter-spacing:.42em;margin-right:-.42em;animation:spIn .7s .35s ease-out both}
+#splash .bar{width:64px;height:3px;border-radius:2px;background:#d4313d;animation:spBar .7s .6s ease-out both}
+@keyframes spIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes spBar{from{opacity:0;transform:scaleX(0)}to{opacity:1;transform:none}}
+/* ===== polish v2 ===== */
+:root{--sh:0 6px 18px rgba(0,0,0,.35);--ease:cubic-bezier(.2,.8,.2,1)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--sh:0 6px 18px rgba(0,0,0,.4)}}
+:root[data-theme="dark"]{--sh:0 6px 18px rgba(0,0,0,.4)}
+body{-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased}
+/* header: navy bar */
+body>header{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;padding:12px 16px;padding-top:calc(12px + env(safe-area-inset-top,0px));background:#1f2a6b;color:#fff;border-bottom:3px solid var(--red);box-shadow:0 2px 12px rgba(0,0,0,.3)}
+body>header h1{color:#fff;font-size:1.15rem;font-weight:700;letter-spacing:.02em}
+body>header svg rect{fill:#2b3896}
+body>header #burger{background:rgba(255,255,255,.12);color:#fff;border:1px solid rgba(255,255,255,.28);box-shadow:none}
+body>header #burger:active{background:rgba(255,255,255,.24)}
+#drawer .dh{background:#1f2a6b;color:#fff;border-bottom:3px solid var(--red)}
+#drawer .dh svg rect{fill:#2b3896}
+#drawer button{transition:background .15s}
+#drawer button:active{background:var(--bg)}
+/* cards */
+section,.item,details{border-radius:14px;box-shadow:var(--sh)}
+section{padding:16px}
+.item{padding:14px}
+h2{color:var(--acc)}
+/* buttons */
+button{background:#2d3a9e;color:#fff}
+#start button:first-child{background:#2d3a9e;color:#fff}
+button{border-radius:12px;padding:12px;box-shadow:0 2px 6px rgba(31,42,107,.22);transition:transform .15s var(--ease),box-shadow .15s var(--ease),background .15s,opacity .15s}
+button:active:not(:disabled){transform:scale(.97);box-shadow:0 1px 2px rgba(31,42,107,.2)}
+nav button,.zoom,#qr button,#start button:not(:first-child),#drawer button,#burger{box-shadow:none}
+#start button:not(:first-child),#qr button{box-shadow:var(--sh)}
+#start button:first-child{box-shadow:0 6px 16px rgba(31,42,107,.3)}
+@media (hover:hover){button:hover:not(:disabled){transform:translateY(-1px)}#drawer button:hover{background:var(--bg);transform:none}}
+/* inputs */
+select,input{border-radius:10px;padding:10px;transition:border-color .15s,box-shadow .15s}
+select:focus,input:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px rgba(154,168,255,.28)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) select:focus,:root:not([data-theme="light"]) input:focus{box-shadow:0 0 0 3px rgba(154,168,255,.28)}}
+/* motion */
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+section,.item,details,#start button,#start svg,#start h2,#start p{animation:rise .55s var(--ease) both}
+#start button:nth-child(2){animation-delay:.08s}#start button:nth-child(3){animation-delay:.16s}#start button:nth-child(4){animation-delay:.24s}#start button:nth-child(5){animation-delay:.32s}
+#scrim:not([hidden]){animation:fade .25s ease-out both}
+#drawer{transition:transform .4s var(--ease),visibility .4s}
+@media (prefers-reduced-motion:reduce){section,.item,details,#start *,#scrim,#drawer{animation:none!important;transition:none!important}}
+/* ===== motion v3 ===== */
+#home,#compare,#saved,#settings,#learn,#fpp,#calc{animation:fade .4s ease-out both}
+:is(section,.item,details):nth-child(2){animation-delay:0.14s}
+:is(section,.item,details):nth-child(3){animation-delay:0.21s}
+:is(section,.item,details):nth-child(4){animation-delay:0.28s}
+:is(section,.item,details):nth-child(5){animation-delay:0.35s}
+:is(section,.item,details):nth-child(6){animation-delay:0.42s}
+:is(section,.item,details):nth-child(7){animation-delay:0.49s}
+:is(section,.item,details):nth-child(8){animation-delay:0.56s}
+:is(section,.item,details):nth-child(9){animation-delay:0.63s}
+:is(section,.item,details):nth-child(10){animation-delay:0.7s}
+:is(section,.item,details):nth-child(11){animation-delay:0.77s}
+:is(section,.item,details):nth-child(12){animation-delay:0.84s}
+:is(section,.item,details):nth-child(13){animation-delay:0.91s}
+:is(section,.item,details):nth-child(14){animation-delay:0.98s}
+
+summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;-webkit-user-select:none;user-select:none}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";flex:none;width:8px;height:8px;margin-inline-start:8px;border:solid var(--acc);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .4s var(--ease)}
+details[open]>summary::after{transform:rotate(-135deg)}
+details.closing>summary::after{transform:rotate(45deg)}
+@keyframes drawerIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+[dir=ltr] #drawer.open button,:root:not([dir=rtl]) #drawer.open button{animation-name:drawerInL}
+@keyframes drawerInL{from{opacity:0;transform:translateX(-16px)}to{opacity:1;transform:none}}
+#drawer.open button{animation:drawerIn .5s var(--ease) both}
+#drawer.open button:nth-of-type(1){animation-delay:0.195s}#drawer.open button:nth-of-type(2){animation-delay:0.27s}#drawer.open button:nth-of-type(3){animation-delay:0.345s}#drawer.open button:nth-of-type(4){animation-delay:0.42s}#drawer.open button:nth-of-type(5){animation-delay:0.495s}#drawer.open button:nth-of-type(6){animation-delay:0.57s}#drawer.open button:nth-of-type(7){animation-delay:0.645s}#drawer.open button:nth-of-type(8){animation-delay:0.72s}#drawer.open button:nth-of-type(9){animation-delay:0.795s}
+#drawer.open .dh{animation:fade .4s ease-out both}
+a.item,.item[role=button]{transition:transform .15s var(--ease),box-shadow .15s}
+a.item:active,.item[role=button]:active{transform:scale(.985);box-shadow:none}
+#start button:active:not(:disabled){transform:scale(.96);box-shadow:none}
+@media (prefers-reduced-motion:reduce){#home,#compare,#saved,#settings,#learn,#fpp,#calc,#drawer.open button,#drawer.open .dh,a.item,summary::after{animation:none!important;transition:none!important}}
+/* saved files: select & delete */
+.hbar{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.hbar button{flex:1;width:auto;margin:0;padding:10px 6px;font-size:.88rem;background:var(--card);color:var(--ink);border:1px solid var(--line);box-shadow:none}
+.hbar .trashbtn{flex:none;min-width:48px;height:44px;padding:0 14px;color:var(--bad);font-size:1.2rem}
+.hbar .dsel{flex:1.5;white-space:nowrap;background:#c0362c;color:#fff;border-color:#c0362c}
+.hbar .dsel.arm{animation:fade .3s ease-out both;font-weight:700}
+.hrow{display:flex;margin-top:10px;overflow:hidden;transition:opacity .3s,max-height .38s var(--ease),margin .38s var(--ease),transform .3s var(--ease)}
+.hrow.out{opacity:0!important;max-height:0!important;margin-top:0;transform:scale(.96)}
+#hist .hrow>button{flex:1;display:flex;align-items:center;gap:10px;margin:0;text-align:start;background:var(--card);color:var(--ink);border:1px solid var(--line);font-weight:400;box-shadow:var(--sh)}
+.chk{flex:none;width:26px;height:26px;border-radius:50%;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:.85rem;font-weight:700;color:var(--bg);transition:background .2s,border-color .2s}
+.hrow.sel>button{border-color:var(--acc);background:rgba(154,168,255,.12)}
+.hrow.sel .chk{background:var(--acc);border-color:var(--acc)}
+/* read-aloud button */
+.speak{width:auto;display:inline-flex;align-items:center;gap:8px;margin:8px 0 4px;padding:8px 16px;font-size:.9rem;background:transparent;color:var(--acc);border:1px solid var(--acc);box-shadow:none;border-radius:999px}
+.speak.on{background:var(--acc);color:var(--bg)}
+.speak.on .ic{display:inline-block;animation:spk 1s ease-in-out infinite}
+@keyframes spk{50%{transform:scale(1.25)}}
+@media (prefers-reduced-motion:reduce){.speak.on .ic{animation:none}}
+/* copyright */
+.cp{text-align:center;font-size:.78rem;color:var(--mute);letter-spacing:.02em;direction:ltr}
+#copy{margin:36px 0 12px;padding-top:14px;border-top:1px solid var(--line)}
+#splash .spcp{position:absolute;left:0;right:0;bottom:calc(18px + env(safe-area-inset-bottom,0px));color:rgba(255,255,255,.6)}
+/* contact */
+#contact h3{margin:18px 0 6px;color:var(--mute);font-size:.9rem;font-weight:600}
+.pg{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0}
+.clink{display:inline-flex;align-items:center;gap:8px;padding:11px 14px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--acc);text-decoration:none;font-weight:600;box-shadow:var(--sh);transition:transform .15s var(--ease),border-color .15s}
+.clink:active{transform:scale(.97)}
+.clink:focus-visible{outline:3px solid var(--red)}
+.pg.col{flex-direction:column;align-items:stretch;gap:8px}
+.pg.col .clink{justify-content:flex-start}
+/* gallery */
+[hidden]{display:none!important}
+html[dir=rtl]{--dx:44px}html:not([dir=rtl]){--dx:-44px}
+@keyframes slideSide{from{opacity:0;transform:translateX(var(--dx))}to{opacity:1;transform:none}}
+#gcats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.gcat{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;width:100%;aspect-ratio:1;min-height:0;padding:8px;border-radius:16px;border:1px solid var(--line);border-bottom:3px solid var(--red);text-align:center;color:#fff;background:linear-gradient(135deg,#2b3896,#1f2a6b 60%,#141a52);box-shadow:var(--sh);animation:rise .5s var(--ease) both}
+.gcat:nth-child(2){animation-delay:.08s}.gcat:nth-child(3){animation-delay:.16s}
+.gcat b{font-size:1.25rem;letter-spacing:.05em;direction:ltr;unicode-bidi:isolate}
+.gcat span{font-size:.75rem;opacity:.8}
+#gprod{animation:slideSide .4s var(--ease) both}
+.gback{width:auto;display:inline-flex;gap:8px;align-items:center;margin:12px 0 6px;padding:9px 16px;background:transparent;color:var(--acc);border:1px solid var(--line);box-shadow:none}
+#ggrid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:10px}
+#ggrid>p{grid-column:1/-1}
+.gitem{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;box-shadow:var(--sh);animation:rise .45s var(--ease) both}
+.gitem img{display:block;width:100%;height:130px;object-fit:cover;background:var(--bg)}
+.gitem div{padding:10px 12px}.gitem b{display:block}.gitem small{color:var(--mute)}
+#drawer.open button:nth-of-type(10){animation-delay:.62s}
+@media (prefers-reduced-motion:reduce){.gcat,#gprod,.gitem{animation:none!important}}
+.chart{display:block;width:100%;height:auto;direction:ltr;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-top:12px}
+.verdict{border-radius:14px;padding:14px;margin-top:12px;border:1px solid var(--line);background:var(--card);border-inline-start:8px solid var(--ok)}.verdict.warn{border-inline-start-color:var(--warn)}.verdict.bad{border-inline-start-color:var(--bad)}.verdict strong{font-size:1.35rem;display:block}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;margin-top:6px}.kv .k{color:var(--mute);font-size:.85rem}.kv .vv{font-weight:700;word-break:break-word;text-align:start}
+.tw{overflow-x:auto;margin-top:8px;direction:ltr}.tw table{border-collapse:collapse;direction:ltr;font-size:.8rem;min-width:520px;width:100%}.tw th,.tw td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:right;white-space:nowrap}.tw th{color:var(--mute)}.tw tr.bad td{color:var(--bad)}.tw tr.warn td{color:var(--warn)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.tabs button{width:auto;margin:0;padding:7px 12px;font-size:.85rem;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:999px;font-weight:600}.tabs button.on{background:var(--ink);color:var(--bg)}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.mc{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px}.mc small{display:block;color:var(--mute);font-size:.78rem}.mc b{display:block;font-size:1.05rem;margin-top:2px;text-align:start}
+.mnote{color:var(--mute);font-size:.8rem}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;700&display=swap">
+<link rel="manifest" href="manifest.json"><meta name="theme-color" content="#1f2a6b"><link rel="icon" href="icon-192.png">
+<style id="authcss">
+#auth{position:fixed;inset:0;z-index:19;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--bg);overflow:auto}
+#auth[hidden]{display:none}
+#auth .box{width:100%;max-width:380px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+#auth h2{margin:0 0 4px;font-size:1.2rem}
+#auth p{margin:0 0 14px;color:var(--mute);font-size:.9rem}
+#auth label{display:block;margin:10px 0 0;font-size:.9rem}
+#auth input{margin-top:6px;direction:ltr;text-align:left}
+#auth button{display:block;width:100%;min-height:0;margin:14px 0 0;padding:12px;border:0;border-radius:12px;background:#2d3a9e;color:#fff;font-weight:700;animation:none;box-shadow:none}
+#auth button.alt{background:transparent;color:var(--acc);border:1px solid var(--line);font-weight:600}
+#auth button:disabled{opacity:.55}
+#auth .err{min-height:1.2em;margin:12px 0 0;color:var(--bad);font-size:.9rem}
+#auth .ok{color:var(--ok)}
+</style>
+</head>
+<body>
+<div id="auth" dir="ltr" hidden><form class="box" id="authf" autocomplete="on">
+<h2 id="auTitle"></h2><p id="auSub"></p>
+<label><span id="auEmailL"></span><input id="auEmail" type="email" autocomplete="email" required inputmode="email"></label>
+<label><span id="auPassL"></span><input id="auPass" type="password" autocomplete="current-password" minlength="6" required></label>
+<button type="submit" id="auLogin"></button>
+<button type="button" class="alt" id="auSign"></button>
+<div class="err" id="auErr" role="alert"></div>
+</form></div>
+<div id="splash" dir="ltr"><svg viewBox="0 0 220 100" role="img" aria-label="UAS"><g transform="translate(12,5)" fill="none" stroke="#fff" stroke-width="12" stroke-linejoin="round"><path d="M6 0V56Q6 90 32 90Q58 90 58 56V0"/><path d="M76 90L103 4L130 90" stroke-linejoin="miter"/><path d="M190 24Q190 6 171 6Q152 6 152 28Q152 46 172 46Q196 46 196 68Q196 90 173 90Q150 90 150 70"/></g><polygon points="115,33 100,83 130,83" fill="#d4313d"/></svg><div class="t">ANALYZE TRACE</div><div class="bar"></div><div class="cp spcp"></div></div>
+<header><button id="burger" aria-label="menu">☰</button><svg viewBox="0 0 300 300" style="width:44px;height:44px;flex:none" role="img" aria-label="logo"><rect width="300" height="300" rx="66" fill="#1f2a6b"/>
+<g transform="translate(89.4,30) scale(0.6)" fill="none" stroke="#ffffff" stroke-width="12" stroke-linejoin="round">
+<path d="M6 0V56Q6 90 32 90Q58 90 58 56V0"/>
+<path d="M76 90L103 4L130 90" stroke-linejoin="miter"/>
+<path d="M190 24Q190 6 171 6Q152 6 152 28Q152 46 172 46Q196 46 196 68Q196 90 173 90Q150 90 150 70"/>
+</g>
+<polygon points="151.2,48.0 141.6,76.8 160.8,76.8" fill="#d4313d"/>
+<polyline points="70.8,256.0 79.6,124.0 90.6,154.8 145.6,181.2 147.8,201.0 185.2,216.4 194.0,163.6 202.8,229.6 224.8,240.6 229.2,264.8" fill="none" stroke="#e0202e" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="147.8" cy="201.0" r="9" fill="#f0b44c"/></svg><h1 dir="ltr">UAS Analyze Trace</h1></header>
+<main>
+
+<input id="q" type="search" autocomplete="off" aria-label="search"><div id="qr"></div>
+<div id="scrim" hidden></div><nav id="drawer" aria-label="menu"><div class="dh"><svg viewBox="0 0 300 300" style="width:140px;height:140px" role="img" aria-label="logo"><rect width="300" height="300" rx="66" fill="#1f2a6b"/>
+<g transform="translate(89.4,30) scale(0.6)" fill="none" stroke="#ffffff" stroke-width="12" stroke-linejoin="round">
+<path d="M6 0V56Q6 90 32 90Q58 90 58 56V0"/>
+<path d="M76 90L103 4L130 90" stroke-linejoin="miter"/>
+<path d="M190 24Q190 6 171 6Q152 6 152 28Q152 46 172 46Q196 46 196 68Q196 90 173 90Q150 90 150 70"/>
+</g>
+<polygon points="151.2,48.0 141.6,76.8 160.8,76.8" fill="#d4313d"/>
+<polyline points="70.8,256.0 79.6,124.0 90.6,154.8 145.6,181.2 147.8,201.0 185.2,216.4 194.0,163.6 202.8,229.6 224.8,240.6 229.2,264.8" fill="none" stroke="#e0202e" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="147.8" cy="201.0" r="9" fill="#f0b44c"/></svg><strong dir="ltr">UAS Analyze Trace</strong></div><button data-v="start" data-k="startseite inicio الرئيسية home accueil"><span aria-hidden="true">🏠</span><span data-t="home"></span></button><button data-v="home" data-k="analysieren analizar حلل قراءة تحليل sor analyze trace analyser"><span aria-hidden="true">📈</span><span data-t="go"></span></button><button data-v="compare" data-k="vergleich comparar مقارنة ملفين compare comparer"><span aria-hidden="true">🔀</span><span data-t="compare"></span></button><button data-v="saved" data-k="berichte gespeichert informes guardados تقارير محفوظة الملفات saved reports rapports enregistres"><span aria-hidden="true">🗂️</span><span data-t="saved"></span></button><button data-v="learn" data-k="lernen aprender تعلم شرح شاشة range pulse duration dead zone ghost ior learn apprendre"><span aria-hidden="true">🎓</span><span data-t="learn"></span></button><button data-v="calc" data-k="rechner verlustbudget calculadora presupuesto perdidas حاسبة ميزانية فقد loss budget calculator bilan calcul"><span aria-hidden="true">🧮</span><span data-t="calc"></span></button><button data-v="fpp" data-k="pdf pdf fiber and otdr ملف كتاب"><span aria-hidden="true">📄</span><span data-t="fpp"></span></button><button data-v="gallery" data-k="gallery galerie galería معرض منتجات products produkte productos otdr fib rtu"><span aria-hidden="true">🖼️</span><span>Gallery</span></button><button data-v="contact" data-k="contact kontakt contacto contactez اتصل بنا تواصل تليفون موقع phone website uaseg"><span aria-hidden="true">📞</span><span data-ct="contact"></span></button><button data-v="settings" data-k="einstellungen sprache ajustes idioma configuracion اعدادات لغة حدود language langue settings"><span aria-hidden="true">⚙️</span><span data-t="settings"></span></button></nav>
+<div id="msg" role="status"></div>
+<div id="start"><svg viewBox="0 0 300 300" style="width:120px;height:120px" role="img" aria-label="logo"><rect width="300" height="300" rx="66" fill="#1f2a6b"/>
+<g transform="translate(89.4,30) scale(0.6)" fill="none" stroke="#ffffff" stroke-width="12" stroke-linejoin="round">
+<path d="M6 0V56Q6 90 32 90Q58 90 58 56V0"/>
+<path d="M76 90L103 4L130 90" stroke-linejoin="miter"/>
+<path d="M190 24Q190 6 171 6Q152 6 152 28Q152 46 172 46Q196 46 196 68Q196 90 173 90Q150 90 150 70"/>
+</g>
+<polygon points="151.2,48.0 141.6,76.8 160.8,76.8" fill="#d4313d"/>
+<polyline points="70.8,256.0 79.6,124.0 90.6,154.8 145.6,181.2 147.8,201.0 185.2,216.4 194.0,163.6 202.8,229.6 224.8,240.6 229.2,264.8" fill="none" stroke="#e0202e" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="147.8" cy="201.0" r="9" fill="#f0b44c"/></svg><h2 dir="ltr">UAS Analyze Trace</h2><p data-t="tag"></p></div>
+<div id="home" hidden>
+<p data-t="intro"></p>
+<section>
+<input type="file" id="file" aria-label="SOR">
+<button id="go" data-t="go" disabled></button>
+</section>
+<button id="pdf" data-t="pdf" hidden></button>
+<div id="out"></div>
+</div>
+<div id="compare" hidden><section>
+<label><span data-t="f1"></span><input type="file" id="a"></label>
+<label><span data-t="f2"></span><input type="file" id="b"></label>
+<label><input type="checkbox" id="same" style="width:auto"> <span data-t="samef"></span></label>
+<button id="cmp" data-t="compare"></button>
+</section><div id="diff"></div></div>
+<div id="calc" hidden><section><h2 data-t="calc"></h2><p data-t="cIntro"></p><div id="cform"></div></section><div id="cout"></div></div>
+<div id="fpp" hidden><section><h2 dir="ltr">FIBER AND OTDR PDF</h2><div id="fppl"></div></section></div>
+<div id="gallery" hidden>
+<div id="gcats"></div>
+<div id="gprod" hidden><button id="gback" class="gback"></button><h2 id="gtitle" dir="ltr"></h2><div id="ggrid"></div></div>
+</div>
+<div id="contact" hidden><section>
+<h2 data-ct="contact"></h2>
+<p data-ct="chint"></p>
+<h3 data-ct="web"></h3>
+<div class="pg" dir="ltr"><a class="clink" href="https://www.uaseg.com/" target="_blank" rel="noopener"><span aria-hidden="true">🌐</span> www.uaseg.com</a></div>
+<h3 data-ct="tel"></h3>
+<div class="pg col" dir="ltr"><a class="clink" href="tel:+20224030660"><span aria-hidden="true">📞</span> +20 2 240 30 660 / 661 / 662</a><a class="clink" href="tel:+20222648800"><span aria-hidden="true">📞</span> +20 2 226 48 800 / 801 / 802</a></div>
+</section></div>
+<div id="learn" hidden></div>
+<div id="saved" hidden><div id="hist"></div></div>
+<div id="settings" hidden><section>
+<label><span data-t="lang"></span><select id="lang"><option value="ar">عربي</option><option value="en">English</option><option value="fr">Français</option><option value="de">Deutsch</option><option value="es">Español</option></select></label>
+<h2 data-t="limits"></h2>
+<div class="row">
+<label><span data-t="sp"></span><input id="sp" type="number" step="0.01" value="0.15"></label>
+<label><span data-t="cn"></span><input id="cn" type="number" step="0.05" value="0.5"></label>
+<label>dB/km<input id="km" type="number" step="0.01" value="0.25"></label>
+</div>
+<p data-t="kmhint"></p>
+<label><span data-t="rfl"></span><input id="rf" type="number" step="1" value="-35"></label>
+<label><span data-t="hxl"></span><input id="hx" type="number" step="0.1" value="0"></label>
+<h2 data-t="account"></h2>
+<p id="acMail" dir="ltr" style="color:var(--mute)"></p>
+<button id="logout" type="button" data-t="logout"></button>
+<p dir="ltr" style="color:var(--mute);font-size:.85rem;margin-top:16px">Version 34</p>
+</section></div>
+<footer id="copy" class="cp"></footer>
+</main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,txt,c)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(c)e.className=c;return e};
+let img=null;
+const T={"ar": {"intro": "ارفع ملف القراءة بصيغة ‎.sor.", "limits": "حدود القبول", "sp": "لحام dB", "cn": "كونكتور dB", "go": "حلّل القراءة", "menu": "القائمة", "home": "الرئيسية", "saved": "الملفات المحفوظة", "settings": "الإعدادات", "lang": "اللغة", "unclear": "غير واضح", "ok": "سليم حسب الحدود", "brk": "قطع محتمل: حدد المكان وأعد اللحام", "bend": "انحناء محتمل: راجع التراي والعلبة، وقارن 1310 بـ 1550", "end": "نهاية الشعرة: طابقها مع الطول المتوقع", "noloss": "الفقد مش مقروء، راجعه على الجهاز", "hiconn": "فقد عالي: نضّف الكونكتور وافحصه", "hisp": "فقد أعلى من الحد: أعد اللحام أو افحص العلبة", "wl": "الطول الموجي (nm)", "pulse": "عرض النبضة", "len": "الطول (km)", "total": "الفقد الكلي (dB)", "avg": "متوسط dB/km", "events": "الأحداث", "noev": "مفيش أحداث مقروءة.", "at": "عند", "loss": "الفقد", "refl": "الانعكاس", "highkm": "متوسط الفقد أعلى من الحد: راجع الكابل", "notes": "ملاحظات", "risks": "نقط محتمل تسوء (تقدير)", "verify": "راجع القيم على الجهاز قبل أي قرار.", "pdf": "احفظ التقرير PDF", "empty": "لسه مفيش تقارير محفوظة.", "nosample": "تحليل الصور مش متاح في العرض ده.", "nodl": "الحفظ مش متاح في العرض ده.", "busy": "بيحلل…", "nototdr": "الملف ده مش ملف ‎.sor سليم أو مش مدعوم.", "fail": "التحليل ما تمش. جرّب تاني.", "nosave": "التقرير ما اتحفظش. احفظه PDF.", "pdffail": "الملف ما اتحفظش. جرّب تاني.", "kmhint": "الافتراضي 0.25 لـ 1550 nm، و0.35 لـ 1310.", "near": "قريب من الحد: تابعه، ممكن يسوء"}, "en": {"intro": "Upload the trace file in .sor format.", "limits": "Acceptance limits", "sp": "Splice dB", "cn": "Connector dB", "go": "Analyze trace", "menu": "Menu", "home": "Home", "saved": "Saved reports", "settings": "Settings", "lang": "Language", "unclear": "unclear", "ok": "Within limits", "brk": "Possible break: locate it and resplice", "bend": "Possible bend: check tray and closure, compare 1310 with 1550", "end": "Fiber end: compare with the expected length", "noloss": "Loss unreadable: check on the OTDR", "hiconn": "High loss: clean and inspect the connector", "hisp": "Above limit: resplice or check the closure", "wl": "Wavelength (nm)", "pulse": "Pulse width", "len": "Length (km)", "total": "Total loss (dB)", "avg": "Average dB/km", "events": "Events", "noev": "No readable events.", "at": "at", "loss": "Loss", "refl": "Reflectance", "highkm": "Average attenuation above limit: check the cable", "notes": "Observations", "risks": "Points that may worsen (estimate)", "verify": "Verify values on the OTDR before acting.", "pdf": "Save report as PDF", "empty": "No saved reports yet.", "nosample": "Image analysis isn’t available in this view.", "nodl": "Saving isn’t available in this view.", "busy": "Analyzing…", "nototdr": "Not a valid or supported .sor file.", "fail": "Analysis failed. Try again.", "nosave": "Report not saved. Save it as PDF.", "pdffail": "File not saved. Try again.", "kmhint": "Default is 0.25 for 1550 nm, 0.35 for 1310.", "near": "Close to the limit: monitor, may worsen"}, "fr": {"intro": "Importez le fichier de mesure au format .sor.", "limits": "Seuils d’acceptation", "sp": "Épissure dB", "cn": "Connecteur dB", "go": "Analyser la trace", "menu": "Menu", "home": "Accueil", "saved": "Rapports enregistrés", "settings": "Paramètres", "lang": "Langue", "unclear": "illisible", "ok": "Conforme aux seuils", "brk": "Coupure possible : localiser et ressouder", "bend": "Courbure possible : vérifier la cassette et le boîtier, comparer 1310 et 1550", "end": "Fin de fibre : comparer avec la longueur attendue", "noloss": "Perte illisible : vérifier sur l’appareil", "hiconn": "Perte élevée : nettoyer et inspecter le connecteur", "hisp": "Au-dessus du seuil : ressouder ou vérifier le boîtier", "wl": "Longueur d’onde (nm)", "pulse": "Largeur d’impulsion", "len": "Longueur (km)", "total": "Perte totale (dB)", "avg": "Moyenne dB/km", "events": "Événements", "noev": "Aucun événement lisible.", "at": "à", "loss": "Perte", "refl": "Réflectance", "highkm": "Atténuation moyenne trop élevée : vérifier le câble", "notes": "Observations", "risks": "Points pouvant se dégrader (estimation)", "verify": "Vérifiez les valeurs sur l’appareil avant d’agir.", "pdf": "Enregistrer en PDF", "empty": "Aucun rapport enregistré.", "nosample": "Analyse d’image indisponible dans cette vue.", "nodl": "Enregistrement indisponible dans cette vue.", "busy": "Analyse en cours…", "nototdr": "Fichier .sor invalide ou non pris en charge.", "fail": "Échec de l’analyse. Réessayez.", "nosave": "Rapport non enregistré. Exportez-le en PDF.", "pdffail": "Fichier non enregistré. Réessayez.", "kmhint": "Par défaut 0,25 à 1550 nm, 0,35 à 1310.", "near": "Proche du seuil : à surveiller"}};
+T.de={};T.es={};
+let lang='ar',cur=null;
+try{lang=T[localStorage.getItem('otdr-lang')]?localStorage.getItem('otdr-lang'):'ar'}catch(e){}
+const t=k=>T[lang][k]??T.en[k];
+const keysC='compare f1 f2 need wlw added gone grew same days tl ln samef only1 only2 diffl'.split(' ');
+Object.entries({
+ar:['مقارنة ملفين','الملف الأول','الملف التاني','اختار الملفين الأول.','الطول الموجي مختلف، فالمقارنة مش دقيقة.','event جديد: افحص المكان','event اختفى أو بقى بعد نهاية الشعرة: راجع','الفقد زاد: تابعه','مفيش تغيير يذكر','يوم تقريباً ويعدي الحد لو الزيادة استمرت','تغير الفقد الكلي (dB)','تغير الطول (km)','نفس الشعرة (قديم ثم جديد)','موجود في الملف الأول بس','موجود في الملف التاني بس','الفرق (dB)'],
+en:['Compare two files','First file','Second file','Choose both files first.','Different wavelengths, so the comparison is unreliable.','New event: inspect this location','Event missing or beyond fiber end: check','Loss increased: monitor','No significant change','days to cross the limit if the trend continues','Total loss change (dB)','Length change (km)','Same fiber (older, then newer)','Only in the first file','Only in the second file','Difference (dB)'],
+fr:['Comparer deux fichiers','Premier fichier','Second fichier','Choisissez d’abord les deux fichiers.','Longueurs d’onde différentes : comparaison peu fiable.','Nouvel événement : inspecter','Événement disparu ou au-delà de la fin : vérifier','Perte en hausse : surveiller','Pas de changement notable','jours avant de dépasser le seuil si la tendance continue','Variation de perte totale (dB)','Variation de longueur (km)','Même fibre (ancienne puis nouvelle)','Seulement dans le premier fichier','Seulement dans le second','Écart (dB)']
+}).forEach(([l,v])=>keysC.forEach((k,i)=>T[l][k]=v[i]));
+const openMenu=()=>{$('drawer').classList.add('open');$('scrim').hidden=false};
+const closeMenu=()=>{$('drawer').classList.remove('open');$('scrim').hidden=true};
+document.addEventListener('click',e=>{if(e.target.id!=='zoom')return;const sh=document.querySelector('.shot'),big=!sh.parentElement.classList.contains('zw');
+  if(big){const w=document.createElement('div');w.className='zw';sh.before(w);w.append(sh)}else{const w=sh.parentElement;w.before(sh);w.remove()}
+  e.target.dataset.t=big?'zoomout':'zoomin';e.target.textContent=t(e.target.dataset.t)});
+(function(){const CT={"ar": {"calc": "حاسبة ميزانية الفقد", "cAtt": "فقد الكابل (dB/km)", "cSp": "عدد اللحامات", "cSpl": "فقد اللحام (dB)", "cCn": "عدد الكونكتورات", "cCnl": "فقد الكونكتور (dB)", "cSptT": "السبلتر", "cSptn": "عدد السبلترات", "cMg": "هامش الأمان (dB)", "cOpt": "اختياري", "cTx": "قدرة الإرسال Tx (dBm)", "cRx": "حساسية الاستقبال Rx (dBm)", "cMeas": "الفقد المقاس (dB)", "cFib": "الكابل", "cSpS": "اللحامات", "cCnS": "الكونكتورات", "cSptS": "السبلترات", "cMgS": "هامش الأمان", "cSub": "الفقد المتوقع بدون هامش", "cTot": "الفقد المتوقع مع الهامش", "cAv": "الميزانية المتاحة (Tx - Rx)", "cRem": "الهامش المتبقي", "cOk": "✅ الميزانية تكفي", "cNo": "❌ الميزانية لا تكفي", "cMok": "✅ المقاس أقل من المتوقع", "cMwarn": "⚠️ المقاس أعلى من المتوقع لكن داخل الهامش", "cMhi": "❌ المقاس أعلى من المتوقع مع الهامش: راجع اللينك", "cNote": "القيم تقديرية، راجع مواصفات المشروع والمعدات.", "cNone": "بدون", "cIntro": "أدخل بيانات اللينك وهتظهر الميزانية."}, "en": {"calc": "Loss budget calculator", "cAtt": "Fiber attenuation (dB/km)", "cSp": "Number of splices", "cSpl": "Splice loss (dB)", "cCn": "Number of connectors", "cCnl": "Connector loss (dB)", "cSptT": "Splitter", "cSptn": "Number of splitters", "cMg": "Safety margin (dB)", "cOpt": "Optional", "cTx": "Transmit power Tx (dBm)", "cRx": "Receiver sensitivity Rx (dBm)", "cMeas": "Measured loss (dB)", "cFib": "Fiber", "cSpS": "Splices", "cCnS": "Connectors", "cSptS": "Splitters", "cMgS": "Safety margin", "cSub": "Expected loss without margin", "cTot": "Expected loss with margin", "cAv": "Available budget (Tx - Rx)", "cRem": "Remaining margin", "cOk": "✅ Budget is sufficient", "cNo": "❌ Budget is not sufficient", "cMok": "✅ Measured is below expected", "cMwarn": "⚠️ Measured is above expected but within margin", "cMhi": "❌ Measured exceeds expected plus margin: check the link", "cNote": "Estimates only; check your project and equipment specifications.", "cNone": "None", "cIntro": "Enter the link data to see the budget."}, "fr": {"calc": "Calculateur de bilan de pertes", "cAtt": "Atténuation de la fibre (dB/km)", "cSp": "Nombre d’épissures", "cSpl": "Perte par épissure (dB)", "cCn": "Nombre de connecteurs", "cCnl": "Perte par connecteur (dB)", "cSptT": "Coupleur", "cSptn": "Nombre de coupleurs", "cMg": "Marge de sécurité (dB)", "cOpt": "Facultatif", "cTx": "Puissance d’émission Tx (dBm)", "cRx": "Sensibilité de réception Rx (dBm)", "cMeas": "Perte mesurée (dB)", "cFib": "Fibre", "cSpS": "Épissures", "cCnS": "Connecteurs", "cSptS": "Coupleurs", "cMgS": "Marge de sécurité", "cSub": "Perte attendue sans marge", "cTot": "Perte attendue avec marge", "cAv": "Bilan disponible (Tx - Rx)", "cRem": "Marge restante", "cOk": "✅ Le bilan est suffisant", "cNo": "❌ Le bilan est insuffisant", "cMok": "✅ Mesure inférieure à l’attendu", "cMwarn": "⚠️ Mesure supérieure à l’attendu mais dans la marge", "cMhi": "❌ Mesure au-delà de l’attendu et de la marge : vérifier la liaison", "cNote": "Estimations ; vérifiez les spécifications du projet et des équipements.", "cNone": "Aucun", "cIntro": "Saisissez les données de la liaison."}};Object.keys(CT).forEach(l=>Object.assign(T[l],CT[l]))})();
+const SPT=[[0,0],[2,3.8],[4,7.2],[8,10.5],[16,13.8],[32,17.4]],ATT={1310:0.35,1550:0.25,1625:0.28};
+const CF=[['L','len','10'],['att','cAtt','0.25'],['ns','cSp','4'],['ls','cSpl','0.1'],['nc','cCnF','2'],['lc','cCnl','0.5'],['cps','cCps','2'],['nspt','cSptn','0'],['mg','cMg','3'],['H','cOpt'],['tx','cTx',''],['rx','cRx',''],['ms','cMeas','']];
+function calcBuild(){
+  const o={};document.querySelectorAll('#cform [id]').forEach(n=>o[n.id]=n.value);
+  const c=$('cform');c.replaceChildren();
+  const wl=el('select');wl.id='wlsel';[1310,1550,1625].forEach(w=>{const op=el('option',w+' nm');op.value=w;wl.append(op)});wl.value=o.wlsel||1550;
+  const l0=el('label',t('wl'));l0.append(wl);c.append(l0);
+  CF.forEach(([id,k,d])=>{
+    if(id==='H'){c.append(el('h2',t(k)));return}
+    const l=el('label',t(k));let i;
+    if(id==='SPT'){i=el('select');SPT.forEach(([r,x])=>{const op=el('option',r?'1:'+r+' ('+x+' dB)':t('cNone'));op.value=r;i.append(op)})}
+    else{i=el('input');i.type='text';i.inputMode='decimal'}
+    i.id=id;i.value=o[id]!=null?o[id]:(d||'');l.append(i);c.append(l);
+    if(id==='nspt'){const bx=el('div');bx.id='sptbox';c.append(bx)}
+  });
+  sptRender(o);calcRun();
+}
+function sptRender(prev){
+  if(!prev){prev={};document.querySelectorAll('#sptbox select').forEach(n=>prev[n.id]=n.value)}
+  const n=Math.min(6,Math.max(0,Math.floor(parseFloat(String($('nspt').value).replace(',','.'))||0))),bx=$('sptbox');bx.replaceChildren();
+  for(let i=0;i<n;i++){const l=el('label',t('cSptT')+' '+(i+1)),sel=el('select');sel.id='sp_'+i;
+    SPT.slice(1).forEach(([r,x])=>{const op=el('option','1:'+r+' ('+x+' dB)');op.value=r;sel.append(op)});
+    sel.value=prev['sp_'+i]||prev['sp_'+(i-1)]||'8';l.append(sel);bx.append(l)}
+}
+function calcRun(){
+  const g=id=>parseFloat(String($(id).value).replace(',','.'))||0,has=id=>$(id).value.trim()!=='';
+  const ns_=Math.min(6,Math.max(0,Math.floor(g('nspt'))));let sl=0;
+  for(let i=0;i<ns_;i++){const q=$('sp_'+i),r=q&&SPT.find(x=>x[0]==q.value);sl+=r?r[1]:0}
+  const rows=[['cFib',g('L')*g('att')],['cSpS',g('ns')*g('ls')],['cCnS',(g('nc')+ns_*g('cps'))*g('lc')],['cSptS',sl]];
+  const sub=rows.reduce((a,x)=>a+x[1],0),tot=sub+g('mg'),o=$('cout');o.replaceChildren();
+  const card=(h,v,c)=>{const d=el('div',null,'item '+(c||''));d.append(el('strong',h+': '+v));o.append(d)};
+  rows.forEach(([k,v])=>card(t(k),v.toFixed(2)+' dB'));
+  card(t('cSub'),sub.toFixed(2)+' dB');card(t('cMgS'),g('mg').toFixed(2)+' dB');card(t('cTot'),tot.toFixed(2)+' dB','warn');
+  if(has('tx')&&has('rx')){const av=g('tx')-g('rx'),rem=av-tot;card(t('cAv'),av.toFixed(2)+' dB');card(t('cRem'),rem.toFixed(2)+' dB',rem>=0?'':'bad');o.append(el('div',t(rem>=0?'cOk':'cNo'),'item '+(rem>=0?'':'bad')))}
+  if(has('ms')){const m=g('ms');o.append(el('div',t(m<=sub?'cMok':m<=tot?'cMwarn':'cMhi'),'item '+(m<=sub?'':m<=tot?'warn':'bad')))}
+  o.append(el('p',t('cNote')));
+}
+$('cform').addEventListener('input',e=>{if(e.target.id==='wlsel')$('att').value=ATT[e.target.value];if(e.target.id==='nspt')sptRender();calcRun()});
+$('cform').addEventListener('change',calcRun);
+const nz=x=>x.toLowerCase().replace(/[\u064b-\u065f\u0640]/g,'').replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي');
+$('q').oninput=()=>{
+  const q=nz($('q').value.trim()),r=$('qr');r.replaceChildren();if(!q)return;
+  let n=0;
+  document.querySelectorAll('#drawer button[data-v]').forEach(b=>{
+    if(!nz(b.textContent+' '+b.dataset.k).includes(q))return;n++;
+    const c=b.cloneNode(true);c.removeAttribute('data-k');c.onclick=()=>{$('q').value='';r.replaceChildren();view(b.dataset.v)};r.append(c);
+  });
+  if(!n)r.append(el('p',t('nores')));
+};
+const IMG='images/screen.png';
+const LEARN={"ar": "<details><summary>يعني إيه OTDR؟</summary><p>جهاز بيبعت نبضة ليزر في الشعرة ويقيس الضوء اللي بيرجع. من زمن الرجوع بيحسب المسافة، ومن قوة الإشارة بيحسب الفقد.</p></details><details><summary>التوصيل والأمان</summary><svg viewBox=\"0 0 300 80\" class=\"fig\"><rect x=\"4\" y=\"20\" width=\"60\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"34.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">OTDR</text><rect x=\"105\" y=\"20\" width=\"90\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"150.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">Launch fiber</text><rect x=\"236\" y=\"20\" width=\"60\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"266.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">Link</text><path d=\"M64 40H105M195 40H236\" stroke=\"var(--acc)\" stroke-width=\"3\"/></svg><ol><li>متبصش في الشعرة أو البورت أبداً، الليزر مش باين.</li><li>اتأكد إن الشعرة مش عليها خدمة (استخدم power meter).</li><li>نضّف الكونكتور قبل كل توصيل.</li><li>استخدم launch fiber علشان تشوف أول كونكتور.</li><li>اتأكد إن النوع مطابق: APC (أخضر) مع APC، و UPC (أزرق) مع UPC.</li></ol></details><details><summary>الشاشة</summary><div class=\"shot\"><img src=\"__IMG__\" alt=\"OTDR screen\" width=\"385\" height=\"214\"><svg viewBox=\"0 0 385 214\" class=\"ov\" aria-hidden=\"true\"><path d=\"M0 0H385V214H0Z M68 148H150V212H68Z M155 148H238V212H155Z M244 148H328V212H244Z\" fill=\"rgba(0,0,0,.5)\" fill-rule=\"evenodd\"/><rect x=\"68\" y=\"148\" width=\"82\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"70\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"70\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">1</text><rect x=\"155\" y=\"148\" width=\"83\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"157\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"157\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">2</text><rect x=\"244\" y=\"148\" width=\"84\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"246\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"246\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">3</text></svg></div><button type=\"button\" id=\"zoom\" class=\"zoom\" data-t=\"zoomin\"></button><ul class=\"lg\"><li><b>1</b> Range</li><li><b>2</b> Pulse</li><li><b>3</b> Duration</li></ul><p><b>دول اللي احنا بنظبطهم قبل القياس.</b></p></details><details><summary>ظبط الإعدادات</summary><ol><li>الطول الموجي: 1310 و1550. الـ 1550 أكثر حساسية للانحناء.</li><li>المدى (Range): أطول من اللينك، حوالي مرة ونص.</li><li>عرض النبضة: قصير للتفاصيل والمسافات القصيرة، وطويل للمسافات البعيدة.</li><li>IOR: من داتا شيت الكابل، لأنه بيأثر على المسافة.</li><li>وقت المتوسط: كل ما يزيد، التشويش يقل.</li></ol></details><details><summary>قراءة المنحنى</summary><svg viewBox=\"0 0 300 150\" class=\"fig\"><polyline points=\"10,120 16,15 24,35 80,50 82,64 130,76 138,94 175,103 180,60 186,106 230,117 233,35 238,138 290,132\" fill=\"none\" stroke=\"var(--acc)\" stroke-width=\"2.5\"/><circle cx=\"36\" cy=\"18\" r=\"9\" fill=\"var(--warn)\"/><text x=\"36\" y=\"22\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">1</text><circle cx=\"82\" cy=\"40\" r=\"9\" fill=\"var(--warn)\"/><text x=\"82\" y=\"44\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">2</text><circle cx=\"134\" cy=\"60\" r=\"9\" fill=\"var(--warn)\"/><text x=\"134\" y=\"64\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">3</text><circle cx=\"180\" cy=\"42\" r=\"9\" fill=\"var(--warn)\"/><text x=\"180\" y=\"46\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">4</text><circle cx=\"233\" cy=\"18\" r=\"9\" fill=\"var(--warn)\"/><text x=\"233\" y=\"22\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">5</text></svg><ol><li>بداية الشعرة (انعكاس عالي).</li><li>لحام: نزلة صغيرة من غير قمة.</li><li>انحناء: نزلة أكبر على 1550 من 1310.</li><li>كونكتور: قمة وبعدها نزلة.</li><li>نهاية أو قطع: قمة أو سقوط ثم تشويش.</li></ol></details><details><summary>أخطاء شائعة</summary><ol><li>Dead zone: مسافة بعد الانعكاس الجهاز مش بيشوف فيها. استخدم نبضة أقصر و launch fiber.</li><li>Ghost: event وهمي على ضعف مسافة انعكاس قوي. نضّف الكونكتور.</li><li>Gainer: لحام يبان إنه بيكسب. قيس من الاتجاهين وخد المتوسط.</li></ol></details><details><summary>استخدام الأبلكيشن</summary><ol><li>احفظ القياس على الجهاز بصيغة ‎.sor.</li><li>دوس «حلّل القراءة» واختار الملف.</li><li>راجع الأحداث الحمرا والصفرا.</li><li>احفظ التقرير PDF.</li></ol></details>", "en": "<details><summary>What is an OTDR?</summary><p>A device that sends a laser pulse into the fiber and measures the light that comes back. The return time gives the distance, and the signal strength gives the loss.</p></details><details><summary>Connection and safety</summary><svg viewBox=\"0 0 300 80\" class=\"fig\"><rect x=\"4\" y=\"20\" width=\"60\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"34.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">OTDR</text><rect x=\"105\" y=\"20\" width=\"90\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"150.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">Launch fiber</text><rect x=\"236\" y=\"20\" width=\"60\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"266.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">Link</text><path d=\"M64 40H105M195 40H236\" stroke=\"var(--acc)\" stroke-width=\"3\"/></svg><ol><li>Never look into the fiber or the port. The laser is invisible.</li><li>Make sure the fiber carries no live traffic (use a power meter).</li><li>Clean the connector before every connection.</li><li>Use a launch fiber so you can see the first connector.</li><li>Match the connector types: APC (green) with APC, UPC (blue) with UPC.</li></ol></details><details><summary>The screen</summary><div class=\"shot\"><img src=\"__IMG__\" alt=\"OTDR screen\" width=\"385\" height=\"214\"><svg viewBox=\"0 0 385 214\" class=\"ov\" aria-hidden=\"true\"><path d=\"M0 0H385V214H0Z M68 148H150V212H68Z M155 148H238V212H155Z M244 148H328V212H244Z\" fill=\"rgba(0,0,0,.5)\" fill-rule=\"evenodd\"/><rect x=\"68\" y=\"148\" width=\"82\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"70\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"70\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">1</text><rect x=\"155\" y=\"148\" width=\"83\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"157\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"157\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">2</text><rect x=\"244\" y=\"148\" width=\"84\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"246\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"246\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">3</text></svg></div><button type=\"button\" id=\"zoom\" class=\"zoom\" data-t=\"zoomin\"></button><ul class=\"lg\"><li><b>1</b> Range</li><li><b>2</b> Pulse</li><li><b>3</b> Duration</li></ul><p><b>These are what we set before the measurement.</b></p></details><details><summary>Settings</summary><ol><li>Wavelength: 1310 and 1550. 1550 is more sensitive to bends.</li><li>Range: longer than the link, about 1.5 times.</li><li>Pulse width: short for detail and short distances, long for long distances.</li><li>IOR: from the cable datasheet, because it affects distance.</li><li>Averaging time: the longer it is, the less noise.</li></ol></details><details><summary>Reading the trace</summary><svg viewBox=\"0 0 300 150\" class=\"fig\"><polyline points=\"10,120 16,15 24,35 80,50 82,64 130,76 138,94 175,103 180,60 186,106 230,117 233,35 238,138 290,132\" fill=\"none\" stroke=\"var(--acc)\" stroke-width=\"2.5\"/><circle cx=\"36\" cy=\"18\" r=\"9\" fill=\"var(--warn)\"/><text x=\"36\" y=\"22\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">1</text><circle cx=\"82\" cy=\"40\" r=\"9\" fill=\"var(--warn)\"/><text x=\"82\" y=\"44\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">2</text><circle cx=\"134\" cy=\"60\" r=\"9\" fill=\"var(--warn)\"/><text x=\"134\" y=\"64\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">3</text><circle cx=\"180\" cy=\"42\" r=\"9\" fill=\"var(--warn)\"/><text x=\"180\" y=\"46\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">4</text><circle cx=\"233\" cy=\"18\" r=\"9\" fill=\"var(--warn)\"/><text x=\"233\" y=\"22\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">5</text></svg><ol><li>Start of the fiber (high reflection).</li><li>Splice: a small drop with no peak.</li><li>Bend: a bigger drop at 1550 than at 1310.</li><li>Connector: a peak followed by a drop.</li><li>End or break: a peak or a fall, then noise.</li></ol></details><details><summary>Common mistakes</summary><ol><li>Dead zone: the distance after a reflection where the device cannot see. Use a shorter pulse and a launch fiber.</li><li>Ghost: a fake event at twice the distance of a strong reflection. Clean the connector.</li><li>Gainer: a splice that appears to gain power. Measure from both directions and average.</li></ol></details><details><summary>Using the app</summary><ol><li>Save the measurement on the device as a .sor file.</li><li>Tap “Analyze trace” and choose the file.</li><li>Review the red and yellow events.</li><li>Save the report as PDF.</li></ol></details>", "fr": "<details><summary>Qu’est-ce qu’un OTDR ?</summary><p>Appareil qui envoie une impulsion laser dans la fibre et mesure la lumière retournée. Le temps de retour donne la distance et la puissance du signal donne la perte.</p></details><details><summary>Connexion et sécurité</summary><svg viewBox=\"0 0 300 80\" class=\"fig\"><rect x=\"4\" y=\"20\" width=\"60\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"34.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">OTDR</text><rect x=\"105\" y=\"20\" width=\"90\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"150.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">Launch fiber</text><rect x=\"236\" y=\"20\" width=\"60\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"266.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">Link</text><path d=\"M64 40H105M195 40H236\" stroke=\"var(--acc)\" stroke-width=\"3\"/></svg><ol><li>Ne regardez jamais dans la fibre ni dans le port. Le laser est invisible.</li><li>Vérifiez que la fibre n’est pas en service (utilisez un power meter).</li><li>Nettoyez le connecteur avant chaque raccordement.</li><li>Utilisez une fibre d’amorce pour voir le premier connecteur.</li><li>Respectez les types : APC (vert) avec APC, UPC (bleu) avec UPC.</li></ol></details><details><summary>L’écran</summary><div class=\"shot\"><img src=\"__IMG__\" alt=\"OTDR screen\" width=\"385\" height=\"214\"><svg viewBox=\"0 0 385 214\" class=\"ov\" aria-hidden=\"true\"><path d=\"M0 0H385V214H0Z M68 148H150V212H68Z M155 148H238V212H155Z M244 148H328V212H244Z\" fill=\"rgba(0,0,0,.5)\" fill-rule=\"evenodd\"/><rect x=\"68\" y=\"148\" width=\"82\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"70\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"70\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">1</text><rect x=\"155\" y=\"148\" width=\"83\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"157\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"157\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">2</text><rect x=\"244\" y=\"148\" width=\"84\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"246\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"246\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">3</text></svg></div><button type=\"button\" id=\"zoom\" class=\"zoom\" data-t=\"zoomin\"></button><ul class=\"lg\"><li><b>1</b> Range</li><li><b>2</b> Pulse</li><li><b>3</b> Duration</li></ul><p><b>Voici ce que nous réglons avant la mesure.</b></p></details><details><summary>Réglages</summary><ol><li>Longueur d’onde : 1310 et 1550. Le 1550 est plus sensible aux courbures.</li><li>Portée (Range) : plus longue que la liaison, environ 1,5 fois.</li><li>Largeur d’impulsion : courte pour le détail et les courtes distances, longue pour les longues distances.</li><li>IOR : selon la fiche technique du câble, car il influence la distance.</li><li>Temps de moyennage : plus il est long, moins il y a de bruit.</li></ol></details><details><summary>Lire la trace</summary><svg viewBox=\"0 0 300 150\" class=\"fig\"><polyline points=\"10,120 16,15 24,35 80,50 82,64 130,76 138,94 175,103 180,60 186,106 230,117 233,35 238,138 290,132\" fill=\"none\" stroke=\"var(--acc)\" stroke-width=\"2.5\"/><circle cx=\"36\" cy=\"18\" r=\"9\" fill=\"var(--warn)\"/><text x=\"36\" y=\"22\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">1</text><circle cx=\"82\" cy=\"40\" r=\"9\" fill=\"var(--warn)\"/><text x=\"82\" y=\"44\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">2</text><circle cx=\"134\" cy=\"60\" r=\"9\" fill=\"var(--warn)\"/><text x=\"134\" y=\"64\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">3</text><circle cx=\"180\" cy=\"42\" r=\"9\" fill=\"var(--warn)\"/><text x=\"180\" y=\"46\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">4</text><circle cx=\"233\" cy=\"18\" r=\"9\" fill=\"var(--warn)\"/><text x=\"233\" y=\"22\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">5</text></svg><ol><li>Début de la fibre (forte réflexion).</li><li>Épissure : petite chute sans pic.</li><li>Courbure : chute plus grande à 1550 qu’à 1310.</li><li>Connecteur : un pic suivi d’une chute.</li><li>Fin ou coupure : un pic ou une chute, puis du bruit.</li></ol></details><details><summary>Erreurs courantes</summary><ol><li>Zone morte : distance après une réflexion où l’appareil ne voit rien. Utilisez une impulsion plus courte et une fibre d’amorce.</li><li>Fantôme : faux événement au double de la distance d’une forte réflexion. Nettoyez le connecteur.</li><li>Gainer : épissure qui semble gagner de la puissance. Mesurez dans les deux sens et faites la moyenne.</li></ol></details><details><summary>Utiliser l’application</summary><ol><li>Enregistrez la mesure sur l’appareil au format .sor.</li><li>Touchez « Analyser la trace » et choisissez le fichier.</li><li>Vérifiez les événements rouges et jaunes.</li><li>Enregistrez le rapport en PDF.</li></ol></details>"};
+LEARN.de="<details><summary>Was ist ein OTDR?</summary><p>Ein Gerät, das einen Laserpuls in die Faser sendet und das zurückkommende Licht misst. Die Laufzeit liefert die Entfernung, die Signalstärke die Dämpfung.</p></details><details><summary>Anschluss und Sicherheit</summary><svg viewBox=\"0 0 300 80\" class=\"fig\"><rect x=\"4\" y=\"20\" width=\"60\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"34.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">OTDR</text><rect x=\"105\" y=\"20\" width=\"90\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"150.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">Launch fiber</text><rect x=\"236\" y=\"20\" width=\"60\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"266.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">Link</text><path d=\"M64 40H105M195 40H236\" stroke=\"var(--acc)\" stroke-width=\"3\"/></svg><ol><li>Niemals in die Faser oder den Anschluss schauen. Der Laser ist unsichtbar.</li><li>Sicherstellen, dass die Faser nicht in Betrieb ist (Leistungsmesser verwenden).</li><li>Den Steckverbinder vor jedem Anschluss reinigen.</li><li>Eine Vorlauffaser verwenden, um den ersten Steckverbinder zu sehen.</li><li>Steckertypen abgleichen: APC (grün) mit APC, UPC (blau) mit UPC.</li></ol></details><details><summary>Der Bildschirm</summary><div class=\"shot\"><img src=\"__IMG__\" alt=\"OTDR screen\" width=\"385\" height=\"214\"><svg viewBox=\"0 0 385 214\" class=\"ov\" aria-hidden=\"true\"><path d=\"M0 0H385V214H0Z M68 148H150V212H68Z M155 148H238V212H155Z M244 148H328V212H244Z\" fill=\"rgba(0,0,0,.5)\" fill-rule=\"evenodd\"/><rect x=\"68\" y=\"148\" width=\"82\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"70\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"70\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">1</text><rect x=\"155\" y=\"148\" width=\"83\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"157\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"157\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">2</text><rect x=\"244\" y=\"148\" width=\"84\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"246\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"246\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">3</text></svg></div><button type=\"button\" id=\"zoom\" class=\"zoom\" data-t=\"zoomin\"></button><ul class=\"lg\"><li><b>1</b> Range</li><li><b>2</b> Pulse</li><li><b>3</b> Duration</li></ul><p><b>Diese Werte stellen wir vor der Messung ein.</b></p></details><details><summary>Einstellungen</summary><ol><li>Wellenlänge: 1310 und 1550. 1550 ist empfindlicher gegenüber Biegungen.</li><li>Bereich (Range): länger als die Strecke, etwa das 1,5-Fache.</li><li>Impulsbreite: kurz für Details und kurze Strecken, lang für lange Strecken.</li><li>IOR: aus dem Datenblatt des Kabels, da er die Entfernung beeinflusst.</li><li>Mittelungszeit: Je länger, desto weniger Rauschen.</li></ol></details><details><summary>Die Messkurve lesen</summary><svg viewBox=\"0 0 300 150\" class=\"fig\"><polyline points=\"10,120 16,15 24,35 80,50 82,64 130,76 138,94 175,103 180,60 186,106 230,117 233,35 238,138 290,132\" fill=\"none\" stroke=\"var(--acc)\" stroke-width=\"2.5\"/><circle cx=\"36\" cy=\"18\" r=\"9\" fill=\"var(--warn)\"/><text x=\"36\" y=\"22\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">1</text><circle cx=\"82\" cy=\"40\" r=\"9\" fill=\"var(--warn)\"/><text x=\"82\" y=\"44\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">2</text><circle cx=\"134\" cy=\"60\" r=\"9\" fill=\"var(--warn)\"/><text x=\"134\" y=\"64\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">3</text><circle cx=\"180\" cy=\"42\" r=\"9\" fill=\"var(--warn)\"/><text x=\"180\" y=\"46\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">4</text><circle cx=\"233\" cy=\"18\" r=\"9\" fill=\"var(--warn)\"/><text x=\"233\" y=\"22\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">5</text></svg><ol><li>Anfang der Faser (hohe Reflexion).</li><li>Spleiß: kleiner Abfall ohne Spitze.</li><li>Biegung: größerer Abfall bei 1550 als bei 1310.</li><li>Steckverbinder: eine Spitze gefolgt von einem Abfall.</li><li>Ende oder Bruch: eine Spitze oder ein Abfall, dann Rauschen.</li></ol></details><details><summary>Häufige Fehler</summary><ol><li>Totzone: Strecke nach einer Reflexion, in der das Gerät nichts sieht. Kürzeren Impuls und Vorlauffaser verwenden.</li><li>Geist: ein falsches Ereignis im doppelten Abstand einer starken Reflexion. Den Steckverbinder reinigen.</li><li>Gainer: ein Spleiß, der scheinbar Leistung gewinnt. In beide Richtungen messen und mitteln.</li></ol></details><details><summary>Die App verwenden</summary><ol><li>Die Messung am Gerät als .sor-Datei speichern.</li><li>Auf „Messung analysieren“ tippen und die Datei wählen.</li><li>Die roten und gelben Ereignisse prüfen.</li><li>Den Bericht als PDF speichern.</li></ol></details>";LEARN.es="<details><summary>¿Qué es un OTDR?</summary><p>Un equipo que envía un pulso láser a la fibra y mide la luz que regresa. El tiempo de retorno da la distancia y la intensidad de la señal da la pérdida.</p></details><details><summary>Conexión y seguridad</summary><svg viewBox=\"0 0 300 80\" class=\"fig\"><rect x=\"4\" y=\"20\" width=\"60\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"34.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">OTDR</text><rect x=\"105\" y=\"20\" width=\"90\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"150.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">Launch fiber</text><rect x=\"236\" y=\"20\" width=\"60\" height=\"40\" rx=\"6\" fill=\"var(--card)\" stroke=\"var(--acc)\"/><text x=\"266.0\" y=\"45\" text-anchor=\"middle\" font-size=\"11\" fill=\"var(--ink)\">Link</text><path d=\"M64 40H105M195 40H236\" stroke=\"var(--acc)\" stroke-width=\"3\"/></svg><ol><li>Nunca mires dentro de la fibra ni del puerto. El láser es invisible.</li><li>Asegúrate de que la fibra no esté en servicio (usa un medidor de potencia).</li><li>Limpia el conector antes de cada conexión.</li><li>Usa una fibra de lanzamiento para ver el primer conector.</li><li>Combina los tipos: APC (verde) con APC, UPC (azul) con UPC.</li></ol></details><details><summary>La pantalla</summary><div class=\"shot\"><img src=\"__IMG__\" alt=\"OTDR screen\" width=\"385\" height=\"214\"><svg viewBox=\"0 0 385 214\" class=\"ov\" aria-hidden=\"true\"><path d=\"M0 0H385V214H0Z M68 148H150V212H68Z M155 148H238V212H155Z M244 148H328V212H244Z\" fill=\"rgba(0,0,0,.5)\" fill-rule=\"evenodd\"/><rect x=\"68\" y=\"148\" width=\"82\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"70\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"70\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">1</text><rect x=\"155\" y=\"148\" width=\"83\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"157\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"157\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">2</text><rect x=\"244\" y=\"148\" width=\"84\" height=\"64\" rx=\"3\" fill=\"none\" stroke=\"#ffb300\" stroke-width=\"2.5\"/><circle cx=\"246\" cy=\"150\" r=\"8\" fill=\"#ffb300\"/><text x=\"246\" y=\"154\" text-anchor=\"middle\" font-size=\"11\" font-weight=\"700\" fill=\"#000\">3</text></svg></div><button type=\"button\" id=\"zoom\" class=\"zoom\" data-t=\"zoomin\"></button><ul class=\"lg\"><li><b>1</b> Range</li><li><b>2</b> Pulse</li><li><b>3</b> Duration</li></ul><p><b>Esto es lo que ajustamos antes de la medición.</b></p></details><details><summary>Ajustes</summary><ol><li>Longitud de onda: 1310 y 1550. La de 1550 es más sensible a las curvaturas.</li><li>Rango (Range): mayor que el enlace, unas 1,5 veces.</li><li>Ancho de pulso: corto para detalle y distancias cortas, largo para distancias largas.</li><li>IOR: de la hoja de datos del cable, porque afecta la distancia.</li><li>Tiempo de promediado: cuanto más largo, menos ruido.</li></ol></details><details><summary>Leer la traza</summary><svg viewBox=\"0 0 300 150\" class=\"fig\"><polyline points=\"10,120 16,15 24,35 80,50 82,64 130,76 138,94 175,103 180,60 186,106 230,117 233,35 238,138 290,132\" fill=\"none\" stroke=\"var(--acc)\" stroke-width=\"2.5\"/><circle cx=\"36\" cy=\"18\" r=\"9\" fill=\"var(--warn)\"/><text x=\"36\" y=\"22\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">1</text><circle cx=\"82\" cy=\"40\" r=\"9\" fill=\"var(--warn)\"/><text x=\"82\" y=\"44\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">2</text><circle cx=\"134\" cy=\"60\" r=\"9\" fill=\"var(--warn)\"/><text x=\"134\" y=\"64\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">3</text><circle cx=\"180\" cy=\"42\" r=\"9\" fill=\"var(--warn)\"/><text x=\"180\" y=\"46\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">4</text><circle cx=\"233\" cy=\"18\" r=\"9\" fill=\"var(--warn)\"/><text x=\"233\" y=\"22\" text-anchor=\"middle\" font-size=\"11\" fill=\"#000\">5</text></svg><ol><li>Inicio de la fibra (reflexión alta).</li><li>Empalme: una pequeña caída sin pico.</li><li>Curvatura: una caída mayor en 1550 que en 1310.</li><li>Conector: un pico seguido de una caída.</li><li>Final o rotura: un pico o una caída, y luego ruido.</li></ol></details><details><summary>Errores comunes</summary><ol><li>Zona muerta: distancia tras una reflexión en la que el equipo no ve. Usa un pulso más corto y una fibra de lanzamiento.</li><li>Fantasma: un evento falso al doble de distancia de una reflexión fuerte. Limpia el conector.</li><li>Gainer: un empalme que parece ganar potencia. Mide en ambos sentidos y promedia.</li></ol></details><details><summary>Usar la aplicación</summary><ol><li>Guarda la medición en el equipo como archivo .sor.</li><li>Toca «Analizar traza» y elige el archivo.</li><li>Revisa los eventos rojos y amarillos.</li><li>Guarda el informe como PDF.</li></ol></details>";
+function learnRender(){if(typeof ttsStop==='function')ttsStop();const d=$('learn');d.innerHTML=LEARN[lang].replace(/__IMG__/g,IMG);d.dir=lang==='ar'?'rtl':'ltr';d.lang=lang;if(typeof addSpeak==='function')addSpeak()}
+(function(){const CT={"ar": {"ftth": "تصميم FTTH", "fHomes": "عدد البيوت", "fMax": "أقصى فقد مسموح (dB)", "fDist": "أبعد مسافة (km)", "fSplT": "السبلترات المتاحة وفقد كل واحد (dB)", "fBase": "الفقد بدون سبلتر (شامل الهامش)", "fBest": "✅ التصميم المقترح", "fOpts": "بدائل", "fFib": "شعيرة", "fCap": "سعة", "fSpare": "احتياطي", "fLoss": "الفقد الكلي", "fLeft": "المتبقي", "fNone": "❌ مفيش تصميم يكفي. قلل المسافة أو الهامش أو زوّد الحد المسموح.", "fIntro": "أدخل بيانات المشروع وهيقترح التصميم المناسب.", "fHome": "بيت"}, "en": {"ftth": "FTTH design", "fHomes": "Number of homes", "fMax": "Max allowed loss (dB)", "fDist": "Farthest distance (km)", "fSplT": "Available splitters and loss of each (dB)", "fBase": "Loss without splitter (incl. margin)", "fBest": "✅ Suggested design", "fOpts": "Alternatives", "fFib": "fiber(s)", "fCap": "capacity", "fSpare": "spare", "fLoss": "Total loss", "fLeft": "Remaining", "fNone": "❌ No design fits. Reduce distance or margin, or raise the allowed loss.", "fIntro": "Enter the project data and the app will suggest a design.", "fHome": "homes"}, "fr": {"ftth": "Conception FTTH", "fHomes": "Nombre de logements", "fMax": "Perte maximale admise (dB)", "fDist": "Distance maximale (km)", "fSplT": "Coupleurs disponibles et perte de chacun (dB)", "fBase": "Perte hors coupleur (marge incluse)", "fBest": "✅ Conception proposée", "fOpts": "Alternatives", "fFib": "fibre(s)", "fCap": "capacité", "fSpare": "réserve", "fLoss": "Perte totale", "fLeft": "Restant", "fNone": "❌ Aucune conception ne convient. Réduisez la distance ou la marge, ou augmentez la perte admise.", "fIntro": "Saisissez les données du projet pour obtenir une proposition.", "fHome": "logements"}};Object.keys(CT).forEach(l=>Object.assign(T[l],CT[l]))})();
+const FILES=[{name:'FIBER AND OTDR',file:'files/FIBER-AND-OTDR.pdf',mb:'4.8 MB'}];
+function fppList(){const h=$('fppl');h.replaceChildren();
+  if(!FILES.length){h.append(el('p',t('fppe')));return}
+  FILES.forEach(x=>{const a=el('a',null,'item');a.href=x.file;a.download='';a.append(el('strong','📄 '+x.name),el('div',t('dlf')+(x.mb?' · '+x.mb:'')));h.append(a)})}
+$('burger').onclick=openMenu;$('scrim').onclick=closeMenu;
+const view=v=>{['start','home','compare','saved','settings','learn','fpp','calc','contact','gallery'].forEach(x=>$(x).hidden=x!==v);closeMenu()};
+setTimeout(()=>{const sp=$('splash');sp.style.opacity=0;setTimeout(()=>sp.remove(),400)},2200);
+document.querySelectorAll('button[data-v]').forEach(b=>b.onclick=()=>{view(b.dataset.v);$('msg').textContent=''});
+const ready=()=>$('go').disabled=!img;
+$('file').onchange=e=>{img=e.target.files[0]||null;$('out').replaceChildren();$('pdf').hidden=true;$('msg').textContent='';ready()};
+function parseSor(buf){
+  const d=new DataView(buf);let p=0;
+  const u16=()=>(p+=2,d.getUint16(p-2,true)),u32=()=>(p+=4,d.getUint32(p-4,true)),i16=()=>(p+=2,d.getInt16(p-2,true)),i32=()=>(p+=4,d.getInt32(p-4,true));
+  const str=()=>{let x='';for(let c;p<d.byteLength&&(c=d.getUint8(p++));)x+=String.fromCharCode(c);return x.trim()};
+  const chr=n=>{let x='';for(let i=0;i<n;i++)x+=String.fromCharCode(d.getUint8(p++));return x};
+  const v2=str()==='Map';if(!v2)p=0;
+  const rev=u16();let off=u32();const n=u16(),B={},names=[];
+  for(let i=1;i<n;i++){const name=str();u16();const size=u32();B[name]=off;names.push(name);off+=size}
+  const go=name=>{if(B[name]==null)throw 0;p=B[name];if(v2)str()};
+  const meta={};
+  try{if(B.GenParams!=null){go('GenParams');chr(2);meta.cableId=str();meta.fiberId=str();if(v2){const ft=u16();meta.fiberType=ft>=651&&ft<=657?'G.'+ft:(ft?String(ft):'')}meta.nominalWl=u16();meta.locA=str();meta.locB=str();meta.cableCode=str();chr(2);i32();if(v2)i32();meta.operator=str();meta.comment=str()}}catch(e){}
+  try{if(B.SupParams!=null){go('SupParams');meta.supplier=str();meta.otdr=str();meta.otdrSn=str();meta.module=str();meta.moduleSn=str();meta.software=str();meta.other=str()}}catch(e){}
+  go('FxdParams');const date=u32(),units=chr(2),wl=u16()/10;i32();if(v2)i32();
+  const k=u16(),pw=[],ds=[];for(let i=0;i<k;i++)pw.push(u16());for(let i=0;i<k;i++)ds.push(u32());for(let i=0;i<k;i++)u32();
+  const ior=u32()/1e5;if(!ior)throw 0;const C=1e-4*0.299792458/ior,par={units,ior};
+  const p0=p,rd=ext=>{p=p0;const q={};try{q.backscatter=-u16()/10;q.averages=u32();if(ext)q.avgTimeRaw=u16();q.rangeKm=u32()*C;if(ext)i32();q.frontOffsetKm=i32()*C;q.noiseFloor=-u16()/1000;i16();u16();q.lossThr=u16()/1000;q.reflThr=-u16()/1000;q.eofThr=u16()/1000;q.traceType=chr(2)}catch(e){}return q},okq=q=>/^(ST|RT|DT|RC)$/.test(q.traceType||'');
+  let fq=rd(v2);if(!okq(fq)){const alt=rd(!v2);if(okq(alt))fq=alt}
+  Object.assign(par,fq);
+  go('KeyEvents');const events=[];let len=0,sum=0,prev=0;
+  for(let i=u16();i>0;i--){
+    u16();const km=u32()*C,slope=i16()/1000,loss=i16()/1000,refl=i32()/1000;
+    const code=chr(8);let peak=null;if(v2){p+=16;peak=u32()}str();
+    const type=code[1]==='E'?'end':code[0]==='0'?'splice':'connector';
+    if(slope>0&&km>prev){sum+=slope*(km-prev);len+=km-prev}
+    prev=km;
+    events.push({km:+km.toFixed(4),type,loss_db:type==='end'?null:loss,reflectance_db:refl||null,att:slope>0?slope:null,idx:peak});
+  }
+  const total=i32()/1000;let orl=null;try{i32();u32();orl=u16()/1000}catch(e){}
+  let trace=[];
+  if(B.DataPts!=null){go('DataPts');u32();u16();const m=u32(),sc=u16()/1000,start=p;
+    par.points=m;
+    const sp=ds.length&&ds[0]?ds[0]/1e4*C:0;
+    if(sp>0&&start+2*m<=d.byteLength){
+      par.spacingM=sp*1000;
+      const val=i=>d.getUint16(start+2*i,true)*sc/1000;
+      let L=0;const lim=Math.floor(m/2);
+      for(let j=1;j<lim;j++){if(val(j-1)-val(j)>1.5){L=j-1;break}}
+      par.launchM=L*sp*1000;
+      let s0=0,n0=0;for(let j=Math.max(0,L-20);j<=L;j++){s0+=val(j);n0++}
+      par.startLvl=-s0/n0;
+      const endKm=events.length?events[events.length-1].km:m*sp,xmax=Math.max(endKm*1.08,endKm+0.05),jmax=Math.min(m-1,L+Math.ceil(xmax/sp)),nB=500;
+      let j0=L;if(L+1<m&&val(L+1)<-par.startLvl-1.5){j0=L+1;while(j0<L+400&&j0<jmax&&val(j0)<-par.startLvl-0.6)j0++}
+      const per=Math.max(1,(jmax-j0+1)/nB);
+      for(let bi=0;bi<nB;bi++){
+        const a=j0+Math.floor(bi*per);if(a>jmax)break;
+        const e=Math.max(a,Math.min(jmax,j0+Math.floor((bi+1)*per)-1));
+        let lo=1e9,hi=-1e9,il=a,ih=a;
+        for(let j=a;j<=e;j++){const v=val(j);if(v<lo){lo=v;il=j}if(v>hi){hi=v;ih=j}}
+        const P1=il<=ih?[il,lo]:[ih,hi],P2=il<=ih?[ih,hi]:[il,lo];
+        trace.push([+((P1[0]-L)*sp).toFixed(4),+P1[1].toFixed(2)]);
+        if(il!==ih)trace.push([+((P2[0]-L)*sp).toFixed(4),+P2[1].toFixed(2)]);
+      }
+    }
+  }
+  let crcOk=null;
+  if(B.Cksum!=null){const u=new Uint8Array(buf);let crc=0xFFFF;for(let i=0;i<u.length-2;i++){crc^=u[i]<<8;for(let j=0;j<8;j++)crc=(crc&0x8000)?(((crc<<1)^0x1021)&0xFFFF):((crc<<1)&0xFFFF)}crcOk=crc===d.getUint16(u.length-2,true)}
+  return{date,wavelength_nm:wl,pulse:pw.join('/')+' ns',length_km:events.length?events[events.length-1].km:null,total_loss_db:total,avg_db_per_km:len?+(sum/len).toFixed(3):null,orl_db:orl,events,trace,tx:null,meta,params:par,file:{rev:rev/100,blocks:names,size:buf.byteLength,crcOk}};
+}
+async function pdfPages(buf){
+  const lib=await import('./lib/pdf.min.mjs');
+  lib.GlobalWorkerOptions.workerSrc=new URL('./lib/pdf.worker.min.mjs',location.href).href;
+  const doc=await lib.getDocument({data:new Uint8Array(buf)}).promise,pages=[];
+  for(let n=1;n<=doc.numPages;n++){
+    const tc=await(await doc.getPage(n)).getTextContent(),rows=[];
+    tc.items.forEach(it=>{if(!it.str||!it.str.trim())return;const x=it.transform[4],y=it.transform[5];
+      let r=rows.find(q=>Math.abs(q.y-y)<2.5);if(!r){r={y,items:[]};rows.push(r)}r.items.push({x,w:it.width,s:it.str.trim()})});
+    rows.sort((a,b)=>b.y-a.y);rows.forEach(r=>r.items.sort((a,b)=>a.x-b.x));pages.push(rows);
+  }
+  return pages;
+}
+function parsePdfReport(pages){
+  const txt=r=>r.items.map(i=>i.s).join(' '),G=new Map();
+  pages.forEach(p=>{const m=/OTDR Report \((\d+)\s*nm/.exec(p.map(txt).join('\n'));if(!m)return;const k=+m[1];if(!G.has(k))G.set(k,[]);G.get(k).push(p)});
+  const out=[],HK={type:/^Type/i,no:/^No/i,pos:/^Pos/i,loss:/^Loss/i,refl:/^Refl/i,att:/^Atten/i,cum:/^Cumul/i};
+  const val=x=>{x=(x||'').trim();return !x||/^-+$/.test(x)?null:(isNaN(parseFloat(x))?null:parseFloat(x))};
+  const mapType=n=>/end/i.test(n)?'end':/non.?reflective|splice/i.test(n)?'splice':/connector|reflective/i.test(n)?'connector':/bend/i.test(n)?'bend':'splice';
+  G.forEach((pgs,wl)=>{
+    const text=pgs.map(p=>p.map(txt).join('\n')).join('\n'),num=re=>{const m=re.exec(text);return m?parseFloat(m[1]):null};
+    const events=[];let ctr=null;
+    pgs.forEach(p=>{
+      let i=p.findIndex(r=>/Type/.test(txt(r))&&/Cumulative/.test(txt(r)));
+      if(i>=0){const c={};p[i].items.forEach(it=>{for(const k in HK)if(HK[k].test(it.s))c[k]=it.x+it.w/2});if(Object.keys(c).length>=6)ctr=c}
+      for(let j=i+1;j<p.length;j++){
+        const line=txt(p[j]);
+        if(/Signature|OTDR Report|^Macrobend|Pass\/Fail|General Information|Test Parameters/.test(line))break;
+        if(/^\(km\)|^\(dB\)/.test(line))continue;
+        const m=/^(\D*[A-Za-z]\D*?)\s+(\d+)\s+(-?\d+\.\d+)(?:\s+(.*))?$/.exec(line);if(!m)continue;
+        if(i<0&&!ctr)continue;
+        if(/section/i.test(m[1]))continue;
+        let loss,refl;
+        if(ctr){const col={};p[j].items.forEach(it=>{const cx=it.x+it.w/2;let b=null,bd=1e9;for(const k in ctr){const d=Math.abs(cx-ctr[k]);if(d<bd){bd=d;b=k}}(col[b]=col[b]||[]).push(it.s)});
+          loss=val((col.loss||[]).join(''));refl=val((col.refl||[]).join(''))}
+        else{const t4=(m[4]||'').split(/\s+/).filter(Boolean);loss=val(t4[0]);refl=val(t4[1])}
+        events.push({km:+parseFloat(m[3]).toFixed(4),type:mapType(m[1]),loss_db:loss,reflectance_db:refl,name:m[1]});
+      }
+    });
+    const lim={splice:num(/Splice loss \(dB\)\s+([\d.]+)/),connector:num(/Connector loss \(dB\)\s+([\d.]+)/),atten:num(/Fiber section attenuation \(dB\/km\)\s+([\d.]+)/),refl:num(/Reflectance \(dB\)\s+(-?[\d.]+)/)};
+    const has=Object.values(lim).some(v=>v!=null);
+    let len=num(/Span length:\s*(-?[\d.]+)/);if(!len&&events.length)len=events[events.length-1].km;
+    out.push({wavelength_nm:wl,pulse:(num(/Pulse \(ns\)\s+(\d+)/)??'-')+' ns',length_km:len,total_loss_db:num(/Span loss:\s*(-?[\d.]+)/),avg_db_per_km:null,events,trace:[],limits:has?lim:null});
+  });
+  return out;
+}
+async function readAny(file){
+  const buf=await file.arrayBuffer();
+  if(String.fromCharCode(...new Uint8Array(buf,0,5))==='%PDF-'){
+    let pages;try{pages=await pdfPages(buf)}catch(e){throw 'pdfno'}
+    const rs=parsePdfReport(pages);if(!rs.length)throw 'pdfempty';return rs;
+  }
+  if(/\.trc$/i.test(file.name))throw 'trcmsg';
+  return[parseSor(buf)];
+}
+$('go').onclick=async()=>{
+  $('out').replaceChildren();$('pdf').hidden=true;$('msg').textContent='';
+  try{const rs=await readAny(img);rs.forEach(r=>{if(rs.length>1)$('out').append(el('h2',r.wavelength_nm+' nm'));show(r);keep(r)})}
+  catch(e){$('msg').textContent=t(typeof e==='string'?e:'nototdr')}
+};
+const FMT=(x,d=3)=>x==null||!isFinite(x)?'—':(+x).toFixed(d);
+const fill=(q,o)=>q.replace(/\{(\w+)\}/g,(m,k)=>o[k]);
+const LRI=x=>'\u2066'+x+'\u2069';
+function evalEvents(r,L){
+  const rows=[],errs=[];let prev=0,cum=0;
+  (r.events||[]).forEach((e,i)=>{
+    const n=i+1,sec=+(e.km-prev).toFixed(4);
+    cum+=(e.att&&sec>0?e.att*sec:0)+(e.loss_db||0);
+    let c='',note=t('ok');const lim=e.type==='connector'?L.cn:L.sp;
+    if(e.type==='end')note=t('end');
+    else if(e.type==='break'){c='bad';note=t('brk')}
+    else if(e.type==='bend'){c='warn';note=t('bend')}
+    else if(e.loss_db==null&&e.km!==0){c='warn';note=t('noloss');errs.push({c:'warn',msg:fill(t('wnNoLoss'),{n})})}
+    else if(e.loss_db!=null&&e.loss_db>lim){c='bad';note=e.type==='connector'?t('hiconn'):t('hisp');errs.push({c:'bad',msg:fill(t(e.type==='connector'?'errCn':'errSp'),{n,v:FMT(e.loss_db,2),l:FMT(lim,2)})})}
+    else if(e.loss_db!=null&&e.loss_db>0.8*lim){c='warn';note=t('near');errs.push({c:'warn',msg:fill(t('wnNear'),{n,v:FMT(e.loss_db,2),l:FMT(lim,2)})})}
+    if(e.type==='connector'&&e.reflectance_db!=null&&e.reflectance_db>L.rf){if(c!=='bad'){c='bad';note=t('hirefl')}errs.push({c:'bad',msg:fill(t('errRf'),{n,v:FMT(e.reflectance_db,1),l:FMT(L.rf,1)})})}
+    if(e.att!=null&&sec>=0.5&&e.att>L.km){if(c!=='bad'){c='bad';note=t('hiatt')}errs.push({c:'bad',msg:fill(t('errAt'),{n,v:FMT(e.att,3),l:FMT(L.km,2)})})}
+    rows.push({...e,n,sec,cum:+cum.toFixed(3),c,note});prev=e.km;
+  });
+  return{rows,errs};
+}
+function traceSvg(r,rows){
+  const NS='http://www.w3.org/2000/svg',W=420,H=240,ml=40,mr=14,mt=26,mb=34,g=document.createElementNS(NS,'svg');
+  g.setAttribute('viewBox','0 0 '+W+' '+H);g.setAttribute('class','chart');
+  const add=(tn,a,txt)=>{const q=document.createElementNS(NS,tn);for(const k in a)q.setAttribute(k,a[k]);if(txt!=null)q.textContent=txt;g.append(q);return q};
+  const len=r.length_km||0,pts=(r.trace&&r.trace.length>1&&Array.isArray(r.trace[0]))?r.trace:[];
+  const xmax=len?Math.max(len*1.08,len+0.05):Math.max(1,...pts.map(q=>q[0])),xmin=0;
+  const win=pts.filter(q=>q[0]>=xmin&&q[0]<=xmax),X=km=>ml+(km-xmin)/(xmax-xmin)*(W-ml-mr);
+  let yMin=0,yMax=1;
+  if(win.length>1){yMin=Math.min(...win.map(q=>q[1]));yMax=Math.max(...win.map(q=>q[1]));const pad=(yMax-yMin)*0.03;yMin-=pad;yMax+=pad}
+  const Y=v=>mt+(v-yMin)/((yMax-yMin)||1)*(H-mt-mb);
+  const xs=[0.1,0.2,0.5,1,2,5,10,20,50,100].find(q=>xmax/q<=9)||100,xd=xs<1?1:0;
+  for(let x=0;x<=xmax+1e-9;x+=xs){add('line',{x1:X(x),x2:X(x),y1:mt,y2:H-mb,stroke:'var(--line)','stroke-width':.5});add('text',{x:X(x),y:H-mb+13,'text-anchor':'middle','font-size':10,fill:'var(--mute)'},x.toFixed(xd))}
+  add('text',{x:W-mr,y:H-4,'text-anchor':'end','font-size':10,fill:'var(--mute)'},'Distance (km)');
+  if(win.length>1){
+    const ys=[1,2,5,10,20,50].find(q=>(yMax-yMin)/q<=7)||50;
+    for(let v=Math.ceil(yMin/ys)*ys;v<=yMax;v+=ys){add('line',{x1:ml,x2:W-mr,y1:Y(v),y2:Y(v),stroke:'var(--line)','stroke-width':.5});add('text',{x:ml-5,y:Y(v)+3.5,'text-anchor':'end','font-size':10,fill:'var(--mute)'},String(-v))}
+    add('text',{x:4,y:12,'font-size':10,fill:'var(--mute)'},'dB');
+    add('polyline',{points:win.map(q=>X(q[0]).toFixed(1)+','+Y(q[1]).toFixed(1)).join(' '),fill:'none',stroke:'#f26a3d','stroke-width':1.2,'stroke-linejoin':'round','stroke-linecap':'round'});
+  }else add('line',{x1:ml,x2:W-mr,y1:(mt+H-mb)/2,y2:(mt+H-mb)/2,stroke:'var(--acc)','stroke-width':3});
+  let lastLx=-1e9;
+  rows.forEach(e=>{if(e.km<xmin||e.km>xmax)return;const col=e.c==='bad'?'var(--bad)':e.c==='warn'?'var(--warn)':'var(--ok)',x=X(e.km),lx=Math.max(x,lastLx+9);lastLx=lx;
+    add('line',{x1:x,x2:x,y1:mt-4,y2:H-mb,stroke:col,'stroke-width':1,'stroke-dasharray':'3 2'});
+    add('text',{x:lx,y:mt-8,'text-anchor':'middle','font-size':11,'font-weight':700,fill:col},String(e.n))});
+  return g;
+}
+function kv(rows){const g=el('div',null,'kv');rows.forEach(([k,v])=>{if(v==null||v==='')return;g.append(el('div',k,'k'));const b=el('div',null,'vv');b.textContent=v;g.append(b)});return g}
+function box(title,open){const d=el('details');if(open)d.open=true;d.append(el('summary',title));return d}
+function stLabel(c){return t(c==='bad'?'stFail':c==='warn'?'stWarn':'stPass')}
+function evTable(rows){
+  const w=el('div',null,'tw'),tb=el('table'),th=el('tr');
+  ['cNo','cType','cDist','cSec','cLoss','cRefl','cAtt','cCum','cSt'].forEach(k=>th.append(el('th',t(k))));tb.append(th);
+  rows.forEach(e=>{const tr=el('tr',null,e.c);
+    [e.n,t(e.type==='end'?'tEnd':e.type==='connector'?'tRefl':e.type==='bend'?'tBend':'tNon'),FMT(e.km,4),FMT(e.sec,4),FMT(e.loss_db,2),FMT(e.reflectance_db,2),FMT(e.att,3),FMT(e.cum,2),stLabel(e.c)].forEach(x=>tr.append(el('td',String(x))));tb.append(tr)});
+  w.append(tb);return w;
+}
+function aqBox(r,rows,L,nb,nw){
+  const P=r.params||{},len=r.length_km,noEnd=rows.filter(x=>x.type!=='end'),wl=noEnd.filter(x=>x.loss_db!=null);
+  const sum=wl.reduce((a,x)=>a+x.loss_db,0),mx=wl.length?Math.max(...wl.map(x=>x.loss_db)):null;
+  const refl=rows.filter(x=>x.type==='connector'&&x.reflectance_db!=null),rv=refl.map(x=>x.reflectance_db);
+  const endR=rows.find(x=>x.type==='end'),secs=rows.map(x=>x.sec).filter(x=>x>0);
+  const dyn=P.startLvl!=null&&P.noiseFloor!=null?P.startLvl-P.noiseFloor:null;
+  const worst=[...rows].filter(x=>x.c==='bad'||x.c==='warn').sort((a,b)=>(b.c==='bad')-(a.c==='bad'))[0];
+  const dB=x=>x==null?'—':LRI(FMT(x,3)+' dB');
+  const sec=[
+   ['tOv',[[t('mStatus'),t(nb?'vFail':nw?'vWarn':'vPass')],[t('vB'),String(nb)],[t('vW'),String(nw)],[t('mEvents'),String(rows.length)],[t('mWorst'),worst?LRI(worst.n+' · '+FMT(worst.km,3)+' km'):'—']]],
+   ['tLo',[[t('mLink'),dB(r.total_loss_db)],[t('mAvgAtt'),r.avg_db_per_km==null?'—':LRI(FMT(r.avg_db_per_km,3)+' dB/km')],[t('mMaxLoss'),dB(mx)],[t('mSumLoss'),wl.length?dB(sum):'—']],t('noteLoss')],
+   ['tRf',[[t('mMaxRefl'),rv.length?dB(Math.max(...rv)):'—'],[t('mEndRefl'),endR&&endR.reflectance_db!=null?dB(endR.reflectance_db):'—'],[t('mReflN'),String(refl.length)],[t('mReflBad'),String(refl.filter(x=>x.reflectance_db>L.rf).length)]]],
+   ['tTr',[[t('mNoise'),P.noiseFloor==null?'—':LRI(FMT(P.noiseFloor,2)+' dB')],[t('mDyn'),dB(dyn)]],t('noteDyn')],
+   ['tDi',[[t('mFirst'),rows[0]?LRI(FMT(rows[0].km,4)+' km'):'—'],[t('mSecs'),String(secs.length)],[t('mLong'),secs.length?LRI(FMT(Math.max(...secs),3)+' km'):'—'],[t('mShort'),secs.length?LRI(FMT(Math.min(...secs),4)+' km'):'—']]]
+  ];
+  const d=box(t('aqTitle'),nb>0||nw>0);
+  sec.forEach(([k,rs,note])=>{d.append(el('h2',t(k)),kv(rs));if(note)d.append(el('p',note,'mnote'))});
+  return d;
+}
+function show(r){
+  cur=r;
+  const out=$('out'),L0=r.limits||{},M0=r.meta||{},P=r.params||{};
+  const sp=L0.splice??(parseFloat($('sp').value)||0.15),cn=L0.connector??(parseFloat($('cn').value)||0.5);
+  let km=L0.atten??(parseFloat($('km').value)||0.25);if(L0.atten==null&&km===0.25&&r.wavelength_nm<1400)km=0.35;
+  const rf=L0.refl??(parseFloat($('rf').value)||-35),hx=parseFloat($('hx').value)||0,L={sp,cn,km,rf};
+  const {rows,errs}=evalEvents(r,L),nb=rows.filter(x=>x.c==='bad').length,nw=rows.filter(x=>x.c==='warn').length;
+  const head=el('div',null,'verdict '+(nb?'bad':nw?'warn':''));
+  head.append(el('strong',t(nb?'vFail':nw?'vWarn':'vPass')),el('div',t('vB')+': '+nb+'  |  '+t('vW')+': '+nw));
+  const meta=[r.name,r.at?(q=>q.getFullYear()+'-'+String(q.getMonth()+1).padStart(2,'0')+'-'+String(q.getDate()).padStart(2,'0')+' '+String(q.getHours()).padStart(2,'0')+':'+String(q.getMinutes()).padStart(2,'0'))(new Date(r.at)):''].filter(Boolean).join('  ·  ');
+  if(meta){const sm=el('small',meta);sm.style.cssText='display:block;direction:ltr;color:var(--mute)';head.append(sm)}
+  out.append(head);
+  out.append(traceSvg(r,rows));
+  const len=r.length_km,cab=len!=null?len/(1+hx/100):null,inst=[M0.supplier,M0.otdr].filter(Boolean).join(' ');
+  const gd=el('section');gd.append(el('h2',t('gTitle')));
+  gd.append(kv([[t('gLen'),len!=null?LRI(FMT(len,3)+' km'):null],[t('gCable'),cab!=null?LRI(FMT(cab,3)+' km'):null],[t('total'),r.total_loss_db!=null?LRI(FMT(r.total_loss_db,2)+' dB'):null],[t('avg'),r.avg_db_per_km!=null?LRI(FMT(r.avg_db_per_km,3)+' dB/km'):null],
+   [t('gCid'),M0.cableId],[t('gFid'),M0.fiberId],[t('gCcode'),M0.cableCode],[t('gFtype'),M0.fiberType],[t('wl'),r.wavelength_nm!=null?LRI(r.wavelength_nm+' nm'):null],[t('pulse'),r.pulse],[t('gRange'),P.rangeKm?LRI(FMT(P.rangeKm,3)+' km'):null],
+   [t('gInst'),inst],[t('gSn'),M0.otdrSn],[t('gMod'),[M0.module,M0.moduleSn].filter(Boolean).join(' · ')],[t('gSw'),M0.software],[t('gLoc'),(M0.locA||M0.locB)?LRI((M0.locA||'—')+' → '+(M0.locB||'—')):null],
+   [t('gDate'),r.date?LRI(new Date(r.date*1000).toISOString().slice(0,16).replace('T',' ')+' UTC'):null],[t('gOp'),M0.operator],[t('gCom'),M0.comment]]));
+  out.append(gd);
+  const bad=rows.filter(x=>x.c==='bad'||x.c==='warn');
+  out.append(el('h2',t('faults')));
+  if(!bad.length)out.append(el('div','✅ '+t('nofaults'),'item'));
+  bad.forEach(e=>{const m=Math.round((e.km||0)*1000),far=len!=null&&len>=e.km?Math.round((len-e.km)*1000):null,d=el('div',null,'item '+e.c);
+    d.append(el('strong',(e.c==='bad'?'❌ ':'⚠️ ')+e.n+' · '+t(e.type==='connector'?'tRefl':'tNon')+': '+LRI(m)+' '+t('mtr')+' ('+LRI(FMT(e.km,3)+' km')+')'));
+    if(far!=null)d.append(el('div',LRI(far)+' '+t('mtr')+' '+t('fromEnd')));
+    d.append(el('div',e.note));out.append(d)});
+  if(bad.length)out.append(el('p',t('optnote')));
+  const b1=box(t('events')+' ('+rows.length+')');b1.append(rows.length?evTable(rows):el('p',t('noev')));out.append(b1);
+  const b2=box(t('pbTitle'));
+  b2.append(el('h2',t('pParams')),kv([[t('ior'),P.ior!=null?FMT(P.ior,5):null],[t('bsc'),P.backscatter!=null?LRI(FMT(P.backscatter,1)+' dB'):null],[t('mAvg'),P.averages],[t('avgt'),P.avgTimeRaw!=null?LRI(String(P.avgTimeRaw)+' (raw)'):null],[t('spc'),P.spacingM!=null?LRI(FMT(P.spacingM,3)+' m'):null],[t('mPts'),P.points],[t('lofs'),(P.launchM!=null||P.frontOffsetKm!=null)?LRI(FMT(P.launchM!=null?P.launchM:P.frontOffsetKm*1000,1)+' m'):null],[t('pulse'),r.pulse],[t('orl'),r.orl_db?LRI(FMT(r.orl_db,1)+' dB'):null]]));
+  b2.append(el('h2',t('pThr')));
+  if(P.lossThr!=null)b2.append(kv([[t('thrLoss'),LRI(FMT(P.lossThr,3)+' dB')],[t('thrRefl'),LRI(FMT(P.reflThr,1)+' dB')],[t('thrEof'),LRI(FMT(P.eofThr,3)+' dB')]]));
+  b2.append(kv([[t('limSp'),LRI('≤ '+FMT(sp,2)+' dB')],[t('limCn'),LRI('≤ '+FMT(cn,2)+' dB')],[t('limRf'),LRI('≤ '+FMT(rf,1)+' dB')],[t('limAt'),LRI('≤ '+FMT(km,2)+' dB/km')]]));
+  b2.append(el('h2',t('pErr')));
+  if(!errs.length)b2.append(el('div',t('noErr'),'item'));
+  errs.forEach(x=>b2.append(el('div',(x.c==='bad'?'❌ ':'⚠️ ')+x.msg,'item '+x.c)));
+  if(r.file){const F=r.file;b2.append(el('h2',t('fileInfo')),kv([[t('fRev'),F.rev!=null?FMT(F.rev,2):null],[t('fBlk'),F.blocks&&F.blocks.length?F.blocks.join(', '):null],[t('fSize'),F.size],[t('fChk'),F.crcOk==null?null:t(F.crcOk?'chkOk':'chkNo')]]))}
+  out.append(b2);
+  out.append(aqBox(r,rows,L,nb,nw));
+  [[t('notes'),r.observations],[t('risks'),r.risks]].forEach(([h,a])=>{if(!a||!a.length)return;out.append(el('h2',h));a.forEach(x=>out.append(el('div',x,'item warn')))});
+  out.append(el('p',t('verify')));
+  $('pdf').hidden=false;
+}
+
+const KEY='otdr-reports';
+const load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return[]}};
+const store=a=>{try{localStorage.setItem(KEY,JSON.stringify(a));return true}catch(e){return false}};
+function keep(r){
+  if(!store([{t:Date.now(),name:img.name,sp:$('sp').value,cn:$('cn').value,km:$('km').value,r},...load()].slice(0,50)))$('msg').textContent=t('nosave');
+  list();
+}
+T.ar.cancel='إلغاء';T.ar.selall='تحديد الكل';T.ar.selnone='إلغاء التحديد';T.ar.delsel='حذف المحدد';T.ar.delc='تأكيد الحذف؟';T.ar.trash='حذف ملفات';
+T.en.cancel='Cancel';T.en.selall='Select all';T.en.selnone='Deselect all';T.en.delsel='Delete selected';T.en.delc='Confirm delete?';T.en.trash='Delete files';
+T.fr.cancel='Annuler';T.fr.selall='Tout sélectionner';T.fr.selnone='Tout désélectionner';T.fr.delsel='Supprimer';T.fr.delc='Confirmer ?';T.fr.trash='Supprimer des fichiers';
+T.de.cancel='Abbrechen';T.de.selall='Alle auswählen';T.de.selnone='Auswahl aufheben';T.de.delsel='Auswahl löschen';T.de.delc='Wirklich löschen?';T.de.trash='Dateien löschen';
+T.es.cancel='Cancelar';T.es.selall='Seleccionar todo';T.es.selnone='Deseleccionar';T.es.delsel='Eliminar selección';T.es.delc='¿Confirmar?';T.es.trash='Eliminar archivos';
+let selMode=false;const selSet=new Set();
+function list(){
+  const a=load(),h=$('hist');h.replaceChildren();
+  if(!a.length){selMode=false;selSet.clear();h.append(el('p',t('empty')));return}
+  const bar=el('div',null,'hbar');
+  if(!selMode){
+    const tb=el('button','\u{1F5D1}','trashbtn');tb.setAttribute('aria-label',t('trash'));
+    tb.onclick=()=>{selMode=true;selSet.clear();list()};
+    bar.append(tb);
+  }else{
+    const c=el('button',t('cancel'));c.onclick=()=>{selMode=false;selSet.clear();list()};
+    const all=el('button',selSet.size===a.length?t('selnone'):t('selall'));
+    all.onclick=()=>{if(selSet.size===a.length)selSet.clear();else a.forEach(x=>selSet.add(x.t));list()};
+    const d=el('button',t('delsel')+' ('+selSet.size+')','dsel');d.disabled=!selSet.size;
+    d.onclick=()=>{
+      if(!d.classList.contains('arm')){d.classList.add('arm');d.textContent=t('delc');setTimeout(()=>{if(d.isConnected){d.classList.remove('arm');d.textContent=t('delsel')+' ('+selSet.size+')'}},3500);return}
+      const rows=[...h.querySelectorAll('.hrow.sel')];
+      rows.forEach(r=>{r.style.maxHeight=r.offsetHeight+'px'});void h.offsetHeight;
+      rows.forEach(r=>r.classList.add('out'));
+      const gone=new Set(selSet);
+      setTimeout(()=>{store(load().filter(y=>!gone.has(y.t)));selMode=false;selSet.clear();list()},380);
+    };
+    bar.append(c,all,d);
+  }
+  h.append(bar);
+  a.forEach(x=>{
+    const row=el('div',null,'hrow'+(selMode&&selSet.has(x.t)?' sel':''));
+    const b=el('button',new Date(x.t).toLocaleString(lang)+' | '+x.name);
+    if(selMode){b.prepend(el('span',selSet.has(x.t)?'\u2713':'','chk'))}
+    b.onclick=()=>{
+      if(selMode){if(selSet.has(x.t))selSet.delete(x.t);else selSet.add(x.t);list();return}
+      ['sp','cn','km'].forEach(k=>$(k).value=x[k]);$('out').replaceChildren();show(x.r);view('home');$('out').scrollIntoView();
+    };
+    row.append(b);h.append(row);
+  });
+}
+function apply(){
+  learnRender();
+  $('q').placeholder=t('search');$('q').oninput();fppList();calcBuild();
+  document.documentElement.lang=lang;document.documentElement.dir=lang==='ar'?'rtl':'ltr';
+  document.querySelectorAll('[data-t]').forEach(n=>n.textContent=t(n.dataset.t));
+  $('lang').value=lang;$('msg').textContent='';list();
+  if(cur&&!$('pdf').hidden){$('out').replaceChildren();show(cur)}
+}
+T.ar.tag='افتح القائمة من الزرار اللي فوق واختار اللي تحتاجه';T.en.tag='Open the menu above and choose what you need';T.fr.tag='Ouvrez le menu ci-dessus et choisissez';T.ar.zoomin='تكبير الصورة';T.en.zoomin='Enlarge image';T.fr.zoomin='Agrandir l’image';T.ar.zoomout='تصغير';T.en.zoomout='Shrink';T.fr.zoomout='Réduire';T.ar.fpp=T.en.fpp=T.fr.fpp='FIBER AND OTDR PDF';T.ar.fppe='الملفات هتتضاف قريباً.';T.en.fppe='Files will be added soon.';T.fr.fppe='Les fichiers seront ajoutés bientôt.';T.ar.dlf='تحميل';T.en.dlf='Download';T.fr.dlf='Télécharger';T.ar.search='ابحث في الأقسام…';T.en.search='Search sections…';T.fr.search='Rechercher une section…';T.ar.nores='مفيش نتيجة.';T.en.nores='No results.';T.fr.nores='Aucun résultat.';T.ar.faults='العيوب ومكانها';T.en.faults='Faults and their location';T.fr.faults='Défauts et leur position';
+T.ar.nofaults='مفيش عيوب حسب الحدود اللي حددتها.';T.en.nofaults='No faults within the limits you set.';T.fr.nofaults='Aucun défaut selon les seuils définis.';
+T.ar.mtr='متر';T.en.mtr='m';T.fr.mtr='m';T.ar.fromEnd='من نهاية الشعرة';T.en.fromEnd='from the far end';T.fr.fromEnd='avant la fin de la fibre';
+T.ar.optnote='المسافات مقيسة على الشعرة، وممكن تختلف عن طول الكابل الفعلي بسبب الزيادة في الشعرة داخل الكابل والـ slack.';T.en.optnote='Distances are measured along the fiber and may differ from the physical cable length (fiber overlength and slack).';T.fr.optnote='Distances mesurées le long de la fibre ; elles peuvent différer de la longueur réelle du câble (surlongueur et réserves).';
+T.ar.cCnF='كونكتورات ثابتة (الأطراف وغيرها)';T.en.cCnF='Fixed connectors (ends, others)';T.fr.cCnF='Connecteurs fixes (extrémités, autres)';T.ar.cCps='كونكتورات لكل سبلتر';T.en.cCps='Connectors per splitter';T.fr.cCps='Connecteurs par coupleur';T.ar.fConn='كونكتورات';T.en.fConn='Connectors';T.fr.fConn='Connecteurs';T.ar.learn='تعلّم OTDR';T.en.learn='Learn OTDR';T.fr.learn='Apprendre l’OTDR';
+$('lang').onchange=e=>{lang=e.target.value;try{localStorage.setItem('otdr-lang',lang)}catch(x){}apply()};
+Object.assign(T.de,{"intro": "Messdatei im .sor-Format hochladen.", "limits": "Akzeptanzgrenzen", "sp": "Spleiß dB", "cn": "Steckverbinder dB", "go": "Messung analysieren", "menu": "Menü", "home": "Start", "saved": "Gespeicherte Berichte", "settings": "Einstellungen", "lang": "Sprache", "unclear": "unklar", "ok": "Innerhalb der Grenzen", "brk": "Möglicher Bruch: Stelle orten und neu spleißen", "bend": "Mögliche Biegung: Kassette und Muffe prüfen, 1310 mit 1550 vergleichen", "end": "Faserende: mit der erwarteten Länge vergleichen", "noloss": "Dämpfung nicht lesbar: am OTDR prüfen", "hiconn": "Hohe Dämpfung: Steckverbinder reinigen und prüfen", "hisp": "Über dem Grenzwert: neu spleißen oder Muffe prüfen", "wl": "Wellenlänge (nm)", "pulse": "Impulsbreite", "len": "Länge (km)", "total": "Gesamtdämpfung (dB)", "avg": "Durchschnitt dB/km", "events": "Ereignisse", "noev": "Keine lesbaren Ereignisse.", "at": "bei", "loss": "Dämpfung", "refl": "Reflexion", "highkm": "Durchschnittliche Dämpfung über dem Grenzwert: Kabel prüfen", "notes": "Beobachtungen", "risks": "Stellen, die sich verschlechtern könnten (Schätzung)", "verify": "Werte vor jeder Entscheidung am OTDR überprüfen.", "pdf": "Bericht als PDF speichern", "empty": "Noch keine gespeicherten Berichte.", "nosample": "Bildanalyse ist in dieser Ansicht nicht verfügbar.", "nodl": "Speichern ist in dieser Ansicht nicht verfügbar.", "busy": "Analyse läuft…", "nototdr": "Keine gültige oder unterstützte .sor-Datei.", "fail": "Analyse fehlgeschlagen. Erneut versuchen.", "nosave": "Bericht nicht gespeichert. Als PDF speichern.", "pdffail": "Datei nicht gespeichert. Erneut versuchen.", "kmhint": "Standard: 0,25 bei 1550 nm, 0,35 bei 1310.", "near": "Nahe am Grenzwert: beobachten, kann sich verschlechtern", "compare": "Zwei Dateien vergleichen", "f1": "Erste Datei", "f2": "Zweite Datei", "need": "Zuerst beide Dateien auswählen.", "wlw": "Unterschiedliche Wellenlängen, der Vergleich ist unzuverlässig.", "added": "Neues Ereignis: Stelle prüfen", "gone": "Ereignis fehlt oder liegt hinter dem Faserende: prüfen", "grew": "Dämpfung gestiegen: beobachten", "same": "Keine wesentliche Änderung", "days": "Tage bis zum Überschreiten des Grenzwerts, wenn der Trend anhält", "tl": "Änderung der Gesamtdämpfung (dB)", "ln": "Längenänderung (km)", "samef": "Dieselbe Faser (zuerst älter, dann neuer)", "only1": "Nur in der ersten Datei", "only2": "Nur in der zweiten Datei", "diffl": "Differenz (dB)", "calc": "Dämpfungsbudget-Rechner", "cAtt": "Faserdämpfung (dB/km)", "cSp": "Anzahl Spleiße", "cSpl": "Spleißdämpfung (dB)", "cCn": "Anzahl Steckverbinder", "cCnl": "Steckverbinderdämpfung (dB)", "cSptT": "Splitter", "cSptn": "Anzahl Splitter", "cMg": "Sicherheitsmarge (dB)", "cOpt": "Optional", "cTx": "Sendeleistung Tx (dBm)", "cRx": "Empfindlichkeit Rx (dBm)", "cMeas": "Gemessene Dämpfung (dB)", "cFib": "Faser", "cSpS": "Spleiße", "cCnS": "Steckverbinder", "cSptS": "Splitter", "cMgS": "Sicherheitsmarge", "cSub": "Erwartete Dämpfung ohne Marge", "cTot": "Erwartete Dämpfung mit Marge", "cAv": "Verfügbares Budget (Tx - Rx)", "cRem": "Verbleibende Marge", "cOk": "✅ Budget reicht aus", "cNo": "❌ Budget reicht nicht aus", "cMok": "✅ Messwert liegt unter dem Erwartungswert", "cMwarn": "⚠️ Messwert über dem Erwartungswert, aber innerhalb der Marge", "cMhi": "❌ Messwert über Erwartungswert plus Marge: Strecke prüfen", "cNote": "Nur Schätzwerte; Projekt- und Geräteangaben prüfen.", "cNone": "Keiner", "cIntro": "Streckendaten eingeben, um das Budget zu sehen.", "ftth": "FTTH-Planung", "fHomes": "Anzahl Haushalte", "fMax": "Maximal zulässige Dämpfung (dB)", "fDist": "Größte Entfernung (km)", "fSplT": "Verfügbare Splitter und ihre Dämpfung (dB)", "fBase": "Dämpfung ohne Splitter (inkl. Marge)", "fBest": "✅ Vorgeschlagene Planung", "fOpts": "Alternativen", "fFib": "Faser(n)", "fCap": "Kapazität", "fSpare": "Reserve", "fLoss": "Gesamtdämpfung", "fLeft": "Verbleibend", "fNone": "❌ Keine Planung passt. Entfernung oder Marge verringern oder zulässige Dämpfung erhöhen.", "fIntro": "Projektdaten eingeben, die App schlägt eine Planung vor.", "fHome": "Haushalte", "tag": "Menü oben öffnen und auswählen", "zoomin": "Bild vergrößern", "zoomout": "Verkleinern", "fpp": "FIBER AND OTDR PDF", "fppe": "Dateien werden bald hinzugefügt.", "dlf": "Herunterladen", "search": "Bereiche durchsuchen…", "nores": "Keine Ergebnisse.", "faults": "Fehler und ihre Position", "nofaults": "Keine Fehler innerhalb der festgelegten Grenzen.", "mtr": "m", "fromEnd": "vom Faserende", "optnote": "Entfernungen werden entlang der Faser gemessen und können von der tatsächlichen Kabellänge abweichen (Faserüberlänge und Reserve).", "cCnF": "Feste Steckverbinder (Enden, weitere)", "cCps": "Steckverbinder pro Splitter", "fConn": "Steckverbinder", "learn": "OTDR lernen"});Object.assign(T.es,{"intro": "Sube el archivo de medición en formato .sor.", "limits": "Límites de aceptación", "sp": "Empalme dB", "cn": "Conector dB", "go": "Analizar traza", "menu": "Menú", "home": "Inicio", "saved": "Informes guardados", "settings": "Ajustes", "lang": "Idioma", "unclear": "ilegible", "ok": "Dentro de los límites", "brk": "Posible rotura: localízala y vuelve a empalmar", "bend": "Posible curvatura: revisa la bandeja y la caja, compara 1310 con 1550", "end": "Fin de la fibra: compara con la longitud esperada", "noloss": "Pérdida ilegible: revisa en el OTDR", "hiconn": "Pérdida alta: limpia e inspecciona el conector", "hisp": "Por encima del límite: vuelve a empalmar o revisa la caja", "wl": "Longitud de onda (nm)", "pulse": "Ancho de pulso", "len": "Longitud (km)", "total": "Pérdida total (dB)", "avg": "Promedio dB/km", "events": "Eventos", "noev": "No hay eventos legibles.", "at": "en", "loss": "Pérdida", "refl": "Reflectancia", "highkm": "Atenuación media por encima del límite: revisa el cable", "notes": "Observaciones", "risks": "Puntos que podrían empeorar (estimación)", "verify": "Verifica los valores en el OTDR antes de actuar.", "pdf": "Guardar informe en PDF", "empty": "Aún no hay informes guardados.", "nosample": "El análisis de imágenes no está disponible en esta vista.", "nodl": "Guardar no está disponible en esta vista.", "busy": "Analizando…", "nototdr": "Archivo .sor no válido o no compatible.", "fail": "El análisis falló. Inténtalo de nuevo.", "nosave": "Informe no guardado. Guárdalo en PDF.", "pdffail": "Archivo no guardado. Inténtalo de nuevo.", "kmhint": "Por defecto 0,25 a 1550 nm y 0,35 a 1310.", "near": "Cerca del límite: vigila, puede empeorar", "compare": "Comparar dos archivos", "f1": "Primer archivo", "f2": "Segundo archivo", "need": "Elige primero los dos archivos.", "wlw": "Longitudes de onda distintas: la comparación no es fiable.", "added": "Evento nuevo: inspecciona este punto", "gone": "Evento ausente o más allá del final de la fibra: revisa", "grew": "La pérdida aumentó: vigila", "same": "Sin cambios significativos", "days": "días para superar el límite si la tendencia continúa", "tl": "Cambio en la pérdida total (dB)", "ln": "Cambio de longitud (km)", "samef": "Misma fibra (primero la antigua, luego la nueva)", "only1": "Solo en el primer archivo", "only2": "Solo en el segundo archivo", "diffl": "Diferencia (dB)", "calc": "Calculadora de presupuesto de pérdidas", "cAtt": "Atenuación de la fibra (dB/km)", "cSp": "Número de empalmes", "cSpl": "Pérdida por empalme (dB)", "cCn": "Número de conectores", "cCnl": "Pérdida por conector (dB)", "cSptT": "Splitter", "cSptn": "Número de splitters", "cMg": "Margen de seguridad (dB)", "cOpt": "Opcional", "cTx": "Potencia de transmisión Tx (dBm)", "cRx": "Sensibilidad de recepción Rx (dBm)", "cMeas": "Pérdida medida (dB)", "cFib": "Fibra", "cSpS": "Empalmes", "cCnS": "Conectores", "cSptS": "Splitters", "cMgS": "Margen de seguridad", "cSub": "Pérdida esperada sin margen", "cTot": "Pérdida esperada con margen", "cAv": "Presupuesto disponible (Tx - Rx)", "cRem": "Margen restante", "cOk": "✅ El presupuesto es suficiente", "cNo": "❌ El presupuesto no es suficiente", "cMok": "✅ Lo medido está por debajo de lo esperado", "cMwarn": "⚠️ Lo medido supera lo esperado pero está dentro del margen", "cMhi": "❌ Lo medido supera lo esperado más el margen: revisa el enlace", "cNote": "Solo estimaciones; verifica las especificaciones del proyecto y de los equipos.", "cNone": "Ninguno", "cIntro": "Introduce los datos del enlace para ver el presupuesto.", "ftth": "Diseño FTTH", "fHomes": "Número de viviendas", "fMax": "Pérdida máxima permitida (dB)", "fDist": "Distancia máxima (km)", "fSplT": "Splitters disponibles y su pérdida (dB)", "fBase": "Pérdida sin splitter (incl. margen)", "fBest": "✅ Diseño sugerido", "fOpts": "Alternativas", "fFib": "fibra(s)", "fCap": "capacidad", "fSpare": "reserva", "fLoss": "Pérdida total", "fLeft": "Restante", "fNone": "❌ Ningún diseño cumple. Reduce la distancia o el margen, o aumenta la pérdida permitida.", "fIntro": "Introduce los datos del proyecto y la aplicación sugerirá un diseño.", "fHome": "viviendas", "tag": "Abre el menú de arriba y elige lo que necesites", "zoomin": "Ampliar imagen", "zoomout": "Reducir", "fpp": "FIBER AND OTDR PDF", "fppe": "Los archivos se añadirán pronto.", "dlf": "Descargar", "search": "Buscar secciones…", "nores": "Sin resultados.", "faults": "Fallos y su ubicación", "nofaults": "Sin fallos dentro de los límites establecidos.", "mtr": "m", "fromEnd": "desde el final de la fibra", "optnote": "Las distancias se miden a lo largo de la fibra y pueden diferir de la longitud física del cable (sobrelongitud y reserva).", "cCnF": "Conectores fijos (extremos, otros)", "cCps": "Conectores por splitter", "fConn": "Conectores", "learn": "Aprende OTDR"});
+Object.assign(T.ar,{"trcmsg": "صيغة EXFO ‎.trc مش مدعومة. احفظ القياس بصيغة ‎.sor أو ارفع تقرير PDF.", "pdfno": "قراءة PDF مش متاحة في النسخة دي.", "pdfempty": "ملقتش في الـ PDF تقرير OTDR مقروء.", "limrep": "الحدود مأخوذة من تقرير الجهاز."});Object.assign(T.en,{"trcmsg": "EXFO .trc is not supported. Save the measurement as .sor or upload a PDF report.", "pdfno": "PDF reading isn’t available in this version.", "pdfempty": "No readable OTDR report found in the PDF.", "limrep": "Limits taken from the device report."});Object.assign(T.fr,{"trcmsg": "Le format .trc d’EXFO n’est pas pris en charge. Enregistrez en .sor ou importez un rapport PDF.", "pdfno": "La lecture des PDF n’est pas disponible dans cette version.", "pdfempty": "Aucun rapport OTDR lisible trouvé dans le PDF.", "limrep": "Seuils repris du rapport de l’appareil."});Object.assign(T.de,{"trcmsg": "EXFO-.trc wird nicht unterstützt. Als .sor speichern oder einen PDF-Bericht hochladen.", "pdfno": "PDF-Lesen ist in dieser Version nicht verfügbar.", "pdfempty": "Kein lesbarer OTDR-Bericht im PDF gefunden.", "limrep": "Grenzwerte aus dem Gerätebericht."});Object.assign(T.es,{"trcmsg": "El formato .trc de EXFO no es compatible. Guarda como .sor o sube un informe PDF.", "pdfno": "La lectura de PDF no está disponible en esta versión.", "pdfempty": "No se encontró un informe OTDR legible en el PDF.", "limrep": "Límites tomados del informe del equipo."});
+Object.assign(T.ar,{"vPass": "✅ سليم", "vWarn": "⚠️ يحتاج مراجعة", "vFail": "❌ فيه عيوب", "vB": "عيوب", "vW": "تحذيرات", "rfl": "أقصى انعكاس مسموح (dB)", "hxl": "معامل اللف الحلزوني Helix (%)", "hirefl": "الانعكاس أعلى من الحد: نضّف الكونكتور أو غيّره", "hiatt": "التوهين أعلى من الحد: راجع الكابل", "gTitle": "بيانات عامة", "gLen": "طول الشعرة", "gCable": "طول الكبل (تقديري)", "gCid": "معرّف الكبل", "gFid": "معرّف الشعرة", "gCcode": "نوع الكبل (كود)", "gFtype": "نوع الفايبر", "gInst": "الجهاز", "gSn": "الرقم التسلسلي", "gMod": "الموديول", "gSw": "البرنامج", "gLoc": "المواقع", "gDate": "تاريخ القياس", "gOp": "المشغّل", "gCom": "ملاحظات الملف", "gRange": "مدى القياس", "cNo": "#", "cType": "النوع", "cDist": "المسافة km", "cSec": "القسم km", "cLoss": "الفقد dB", "cRefl": "الانعكاس dB", "cAtt": "التوهين dB/km", "cCum": "التراكمي dB", "cSt": "الحالة", "tRefl": "عاكس", "tNon": "غير عاكس", "tEnd": "نهاية الشعرة", "tBend": "انحناء", "stPass": "سليم", "stWarn": "مراجعة", "stFail": "فشل", "pbTitle": "المعاملات والحدود والأخطاء", "pParams": "معاملات القياس", "ior": "معامل الانكسار IOR", "bsc": "معامل الاستطارة الخلفية", "avgt": "زمن المتوسط", "spc": "تباعد العينات", "lofs": "إزاحة الإطلاق", "orl": "ORL", "pThr": "الحدود", "thrLoss": "حد اكتشاف الفقد", "thrRefl": "حد اكتشاف الانعكاس", "thrEof": "حد نهاية الشعرة", "limSp": "حدود القبول المستخدمة: لحام", "limCn": "كونكتور", "limRf": "الانعكاس", "limAt": "التوهين", "pErr": "الأخطاء والتحذيرات", "noErr": "✅ مفيش أخطاء", "errSp": "حدث {n}: فقد اللحام {v} dB أعلى من {l} dB.", "errCn": "حدث {n}: فقد الكونكتور {v} dB أعلى من {l} dB.", "errRf": "حدث {n}: الانعكاس {v} dB أعلى من {l} dB.", "errAt": "قبل الحدث {n}: التوهين {v} dB/km أعلى من {l}.", "wnNear": "حدث {n}: فقد {v} dB قريب من الحد {l} dB.", "wnNoLoss": "حدث {n}: الفقد غير مقروء.", "fileInfo": "معلومات الملف", "fRev": "إصدار SOR", "fBlk": "الأجزاء (Blocks)", "fSize": "حجم الملف (bytes)", "fChk": "Checksum", "chkOk": "مطابق", "chkNo": "غير مطابق (الأجهزة بتحسبه بطرق مختلفة، فمش بالضرورة إن الملف تالف)", "aqTitle": "التحليل والجودة", "tOv": "الجودة العامة", "tEv": "جودة الأحداث", "tTr": "تحليل المنحنى", "tDi": "تحليل المسافات", "tRf": "تحليل الانعكاس", "tLo": "تحليل الفقد", "mStatus": "النتيجة", "mEvents": "عدد الأحداث", "mPass": "أحداث سليمة", "mWorst": "أسوأ حدث", "mMaxLoss": "أعلى فقد لحدث", "mAvgLoss": "متوسط فقد الحدث", "mSumLoss": "مجموع فقد الأحداث", "mWithLoss": "أحداث لها فقد", "mAvgAtt": "متوسط التوهين", "mLink": "الفقد الكلي للمسار", "mNoise": "Noise floor", "mDyn": "المدى الديناميكي (تقديري)", "mPts": "عدد النقاط", "mSpc": "تباعد العينات", "mAvg": "عدد المتوسطات", "mBsc": "معامل الاستطارة الخلفية", "mLen": "طول الشعرة", "mFirst": "مسافة أول حدث", "mSecs": "عدد الأقسام", "mLong": "أطول قسم", "mShort": "أقصر قسم", "mRatio": "نسبة المدى للطول", "mMaxRefl": "أسوأ انعكاس", "mAvgRefl": "متوسط الانعكاس", "mReflN": "أحداث عاكسة", "mReflBad": "انعكاس فوق الحد", "mEndRefl": "انعكاس نهاية الشعرة", "noteLoss": "مجموع فقد الأحداث ليس بالضرورة مساوياً لفقد المسار؛ لا يتم اعتبارهما نفس القياس.", "noteDyn": "المدى الديناميكي مقدّر من شكل المنحنى، مش قياس رسمي."});Object.assign(T.en,{"vPass": "✅ PASS", "vWarn": "⚠️ REVIEW", "vFail": "❌ FAIL", "vB": "Faults", "vW": "Warnings", "rfl": "Maximum allowed reflectance (dB)", "hxl": "Helix factor (%)", "hirefl": "Reflectance above the limit: clean or replace the connector", "hiatt": "Attenuation above the limit: check the cable", "gTitle": "General data", "gLen": "Fibre length", "gCable": "Cable length (est.)", "gCid": "Cable ID", "gFid": "Fibre ID", "gCcode": "Cable type (code)", "gFtype": "Fibre type", "gInst": "Instrument", "gSn": "Serial number", "gMod": "Module", "gSw": "Software", "gLoc": "Locations", "gDate": "Test date", "gOp": "Operator", "gCom": "File comment", "gRange": "Range", "cNo": "#", "cType": "Type", "cDist": "Distance km", "cSec": "Section km", "cLoss": "Loss dB", "cRefl": "Refl. dB", "cAtt": "Att. dB/km", "cCum": "Cumul. dB", "cSt": "Status", "tRefl": "Reflective", "tNon": "Non-reflective", "tEnd": "Fibre end", "tBend": "Bend", "stPass": "Pass", "stWarn": "Review", "stFail": "FAIL", "pbTitle": "Parameters, thresholds & errors", "pParams": "Measurement parameters", "ior": "IOR (group index)", "bsc": "Backscatter", "avgt": "Averaging time", "spc": "Sample spacing", "lofs": "Launch offset", "orl": "ORL", "pThr": "Thresholds", "thrLoss": "Loss threshold", "thrRefl": "Reflectance threshold", "thrEof": "End-of-fibre threshold", "limSp": "Acceptance limits used: splice", "limCn": "Connector", "limRf": "Reflectance", "limAt": "Attenuation", "pErr": "Errors & warnings", "noErr": "✅ No errors", "errSp": "Event {n}: Splice loss {v} dB is above {l} dB.", "errCn": "Event {n}: Connector loss {v} dB is above {l} dB.", "errRf": "Event {n}: Reflectance {v} dB is above {l} dB.", "errAt": "Before event {n}: attenuation {v} dB/km is above {l}.", "wnNear": "Event {n}: loss {v} dB is close to the {l} dB limit.", "wnNoLoss": "Event {n}: loss is unreadable.", "fileInfo": "File information", "fRev": "SOR revision", "fBlk": "Blocks", "fSize": "File size (bytes)", "fChk": "Checksum", "chkOk": "Matched", "chkNo": "Not matched (instruments compute it differently, so this alone does not mean damage)", "aqTitle": "Analysis & quality", "tOv": "Overall Quality", "tEv": "Event Quality", "tTr": "Trace Analysis", "tDi": "Distance Analysis", "tRf": "Reflectance Analysis", "tLo": "Loss Analysis", "mStatus": "Result", "mEvents": "Events", "mPass": "Passing events", "mWorst": "Worst event", "mMaxLoss": "Maximum event loss", "mAvgLoss": "Average event loss", "mSumLoss": "Total event loss (sum)", "mWithLoss": "Events with loss", "mAvgAtt": "Average attenuation", "mLink": "Total link loss", "mNoise": "Noise floor", "mDyn": "Estimated dynamic range", "mPts": "Data points", "mSpc": "Sample spacing", "mAvg": "Averages", "mBsc": "Backscatter coefficient", "mLen": "Fibre length", "mFirst": "First event distance", "mSecs": "Sections", "mLong": "Longest section", "mShort": "Shortest section", "mRatio": "Range / length", "mMaxRefl": "Worst reflectance", "mAvgRefl": "Average reflectance", "mReflN": "Reflective events", "mReflBad": "Above reflectance limit", "mEndRefl": "End-of-fibre reflectance", "noteLoss": "The sum of event losses is not necessarily equal to the link loss; they are not the same measurement.", "noteDyn": "Dynamic range is estimated from the trace shape, not an official measurement."});
+apply();
+$('cmp').onclick=async()=>{
+  const o=$('diff');o.replaceChildren();$('msg').textContent='';
+  const A=$('a').files[0],B=$('b').files[0];if(!A||!B){$('msg').textContent=t('need');return}
+  let x,y;try{x=(await readAny(A))[0];y=(await readAny(B))[0]}catch(e){$('msg').textContent=t('nototdr');return}
+  const days=Math.abs(y.date-x.date)/86400;
+  const card=(h,txt,c)=>{const d=el('div',null,'item '+(c||''));d.append(el('strong',h),el('div',txt));o.append(d)};
+  if(x.wavelength_nm!==y.wavelength_nm)card('!',t('wlw'),'bad');
+  const same=$('same').checked;
+  if(!same){
+    [['wl','wavelength_nm'],['pulse','pulse'],['len','length_km'],['total','total_loss_db'],['avg','avg_db_per_km']].forEach(([k,p])=>card(t(k),'1) '+(x[p]??t('unclear'))+'  |  2) '+(y[p]??t('unclear'))));
+  }
+  const dt=y.total_loss_db-x.total_loss_db,dl=(y.length_km||0)-(x.length_km||0);
+  if(same)card(t('tl'),dt.toFixed(3),dt>0.5?'bad':dt>0.1?'warn':'');
+  if(same)card(t('ln'),dl.toFixed(3),dl<-0.05?'bad':'');
+  const left=[...x.events];
+  y.events.forEach(e=>{
+    if(!same){
+      const i=left.findIndex(q=>Math.abs(q.km-e.km)<=Math.max(0.02,e.km*0.002)),h=e.type+' '+t('at')+' '+e.km+' km';
+      if(i<0){card(h,t('only2'));return}
+      const q=left.splice(i,1)[0];
+      card(h,'1) '+(q.loss_db??t('unclear'))+' dB  |  2) '+(e.loss_db??t('unclear'))+' dB'+(q.loss_db!=null&&e.loss_db!=null?'. '+t('diffl')+': '+(e.loss_db-q.loss_db).toFixed(3):''));
+      return;
+    }
+    const i=left.findIndex(q=>Math.abs(q.km-e.km)<=Math.max(0.02,e.km*0.002)),h=e.type+' '+t('at')+' '+e.km+' km';
+    if(i<0){card(h,t(same?'added':'only2'),same?'bad':'');return}
+    const q=left.splice(i,1)[0];
+    if(e.loss_db==null||q.loss_db==null){card(h,e.type===q.type?t('same'):t('added'),e.type===q.type?'':'warn');return}
+    const d=e.loss_db-q.loss_db,lim=+$(e.type==='connector'?'cn':'sp').value;
+    let txt=q.loss_db+' → '+e.loss_db+' dB. '+(d>0.05?t('grew'):t('same'));
+    if(d>0.05&&days>=1&&e.loss_db<lim)txt+='. '+Math.round((lim-e.loss_db)/d*days)+' '+t('days');
+    card(h,txt,e.loss_db>lim?'bad':d>0.05?'warn':'');
+  });
+  left.forEach(q=>card(q.type+' '+t('at')+' '+q.km+' km',t(same?'gone':'only1'),same?'bad':''));
+};
+const dl={save:async({filename,data})=>{const l=document.createElement('a');l.href=URL.createObjectURL(data);l.download=filename;document.body.append(l);l.click();l.remove()}};
+$('pdf').onclick=async()=>{
+  if(!dl){$('msg').textContent=t('nodl');return}
+  try{
+    const o=$('out'),css=getComputedStyle(document.body);
+    o.querySelectorAll('svg *').forEach(n=>['fill','stroke'].forEach(k=>{const m=/var\((--\w+)\)/.exec(n.getAttribute(k)||'');if(m)n.setAttribute(k,css.getPropertyValue(m[1]).trim())}));
+    const ds=[...o.querySelectorAll('details')],was=ds.map(x=>x.open);ds.forEach(x=>x.open=true);
+    const c=await html2canvas(o,{scale:2,backgroundColor:css.backgroundColor});
+    ds.forEach((x,i)=>x.open=was[i]);
+    const p=new jspdf.jsPDF('p','mm','a4'),w=190,h=c.height*w/c.width;
+    for(let y=0;y<h;y+=277){if(y)p.addPage();p.addImage(c,'PNG',10,10-y,w,h)}
+    await dl.save({filename:'OTDR-report.pdf',data:p.output('blob')});
+  }catch(e){$('msg').textContent=t('pdffail')}
+};
+</script>
+<script>
+/* ===== Supabase login gate (email + password) ===== */
+(()=>{
+const SB='https://oopitzyxajzaillxntdn.supabase.co',KEY='sb_publishable_AdscGQsIMgxoAhfMknp4dA_3i7dl5b9',SK='otdr-session';
+const TX={
+ar:{account:'الحساب',logout:'تسجيل الخروج',auTitle:'تسجيل الدخول',auSub:'ادخل بحسابك عشان تستخدم التطبيق.',auEmail:'الإيميل',auPass:'الباسورد',auLogin:'دخول',auSign:'إنشاء حساب جديد',auBusy:'استنى لحظة…',auBad:'الإيميل أو الباسورد غلط.',auNet:'مفيش اتصال بالسيرفر. اتأكد من النت وجرّب تاني.',auShort:'الباسورد لازم يكون 6 حروف على الأقل.',auConfirm:'اتبعت لك إيميل تأكيد. افتحه وبعدين سجّل دخول.',auExists:'الإيميل ده مسجّل قبل كده.',auRate:'محاولات كتير. استنى شوية وجرّب تاني.',auUnconf:'لازم تأكد الإيميل الأول من الرسالة اللي اتبعتت لك.',auErr:'حصلت مشكلة. جرّب تاني.'},
+en:{account:'Account',logout:'Sign out',auTitle:'Sign in',auSub:'Sign in to use the app.',auEmail:'Email',auPass:'Password',auLogin:'Sign in',auSign:'Create account',auBusy:'Please wait…',auBad:'Wrong email or password.',auNet:'Cannot reach the server. Check your connection.',auShort:'Password must be at least 6 characters.',auConfirm:'A confirmation email was sent. Open it, then sign in.',auExists:'This email is already registered.',auRate:'Too many attempts. Wait a bit and retry.',auUnconf:'Please confirm your email first.',auErr:'Something went wrong. Try again.'},
+fr:{account:'Compte',logout:'Se déconnecter',auTitle:'Connexion',auSub:'Connectez-vous pour utiliser l’application.',auEmail:'E-mail',auPass:'Mot de passe',auLogin:'Se connecter',auSign:'Créer un compte',auBusy:'Patientez…',auBad:'E-mail ou mot de passe incorrect.',auNet:'Serveur injoignable. Vérifiez la connexion.',auShort:'Le mot de passe doit contenir au moins 6 caractères.',auConfirm:'Un e-mail de confirmation a été envoyé. Ouvrez-le puis connectez-vous.',auExists:'Cet e-mail est déjà enregistré.',auRate:'Trop de tentatives. Réessayez plus tard.',auUnconf:'Confirmez d’abord votre e-mail.',auErr:'Une erreur est survenue.'},
+de:{account:'Konto',logout:'Abmelden',auTitle:'Anmelden',auSub:'Melden Sie sich an, um die App zu nutzen.',auEmail:'E-Mail',auPass:'Passwort',auLogin:'Anmelden',auSign:'Konto erstellen',auBusy:'Bitte warten…',auBad:'E-Mail oder Passwort falsch.',auNet:'Server nicht erreichbar.',auShort:'Passwort: mindestens 6 Zeichen.',auConfirm:'Bestätigungs-E-Mail gesendet. Öffnen Sie sie und melden Sie sich an.',auExists:'Diese E-Mail ist bereits registriert.',auRate:'Zu viele Versuche. Bitte später erneut.',auUnconf:'Bitte zuerst die E-Mail bestätigen.',auErr:'Fehler aufgetreten.'},
+es:{account:'Cuenta',logout:'Cerrar sesión',auTitle:'Iniciar sesión',auSub:'Inicie sesión para usar la aplicación.',auEmail:'Correo',auPass:'Contraseña',auLogin:'Entrar',auSign:'Crear cuenta',auBusy:'Espere…',auBad:'Correo o contraseña incorrectos.',auNet:'No se puede conectar al servidor.',auShort:'La contraseña debe tener al menos 6 caracteres.',auConfirm:'Se envió un correo de confirmación. Ábralo y luego inicie sesión.',auExists:'Este correo ya está registrado.',auRate:'Demasiados intentos. Espere e intente de nuevo.',auUnconf:'Confirme primero su correo.',auErr:'Ocurrió un error.'}
+};
+for(const l in TX)Object.assign(T[l],TX[l]);
+const $a=id=>document.getElementById(id),gate=$a('auth');
+const load=()=>{try{return JSON.parse(localStorage.getItem(SK))}catch(e){return null}};
+const save=s=>{try{s?localStorage.setItem(SK,JSON.stringify(s)):localStorage.removeItem(SK)}catch(e){}};
+const call=async(path,body)=>{
+  const r=await fetch(SB+path,{method:'POST',headers:{'apikey':KEY,'Content-Type':'application/json'},body:JSON.stringify(body)});
+  let j={};try{j=await r.json()}catch(e){}
+  return{ok:r.ok,status:r.status,j};
+};
+const mk=j=>({access_token:j.access_token,refresh_token:j.refresh_token,expires_at:j.expires_at||Math.floor(Date.now()/1000)+(j.expires_in||3600),email:(j.user&&j.user.email)||''});
+const paint=()=>{
+  $a('auTitle').textContent=t('auTitle');$a('auSub').textContent=t('auSub');
+  $a('auEmailL').textContent=t('auEmail');$a('auPassL').textContent=t('auPass');
+  $a('auLogin').textContent=t('auLogin');$a('auSign').textContent=t('auSign');
+  const s=load();$a('acMail').textContent=s&&s.email||'';
+};
+const err=(k,ok)=>{const e=$a('auErr');e.textContent=k?t(k):'';e.classList.toggle('ok',!!ok)};
+const open=()=>{gate.hidden=false;document.body.style.overflow='hidden'};
+const close=()=>{gate.hidden=true;document.body.style.overflow=''};
+const msg=(r)=>{
+  const m=((r.j.error_code||'')+' '+(r.j.msg||r.j.error_description||'')).toLowerCase();
+  if(r.status===429||m.includes('rate'))return'auRate';
+  if(m.includes('not_confirmed')||m.includes('not confirmed'))return'auUnconf';
+  if(m.includes('already')||m.includes('exists'))return'auExists';
+  if(m.includes('weak')||m.includes('at least'))return'auShort';
+  if(r.status===400||r.status===401||r.status===422)return'auBad';
+  return'auErr';
+};
+const busy=b=>{['auLogin','auSign'].forEach(i=>$a(i).disabled=b);if(b)err('auBusy')};
+async function submit(mode){
+  const email=$a('auEmail').value.trim(),pass=$a('auPass').value;
+  if(!email||!pass)return;
+  if(pass.length<6){err('auShort');return}
+  busy(true);
+  try{
+    const r=mode==='in'?await call('/auth/v1/token?grant_type=password',{email,password:pass}):await call('/auth/v1/signup',{email,password:pass});
+    if(r.ok&&r.j.access_token){save(mk(r.j));$a('auPass').value='';err('');paint();close();return}
+    if(r.ok&&mode==='up'){err('auConfirm',true);return}
+    err(msg(r));
+  }catch(e){err('auNet')}
+  finally{$a('auLogin').disabled=$a('auSign').disabled=false}
+}
+$a('authf').addEventListener('submit',e=>{e.preventDefault();submit('in')});
+$a('auSign').onclick=()=>submit('up');
+$a('logout').onclick=()=>{save(null);$a('auEmail').value='';$a('auPass').value='';err('');paint();open()};
+async function boot(){
+  paint();
+  const s=load();
+  if(!s||!s.refresh_token){open();return}
+  if(s.expires_at>Date.now()/1000+30){close();return}
+  try{
+    const r=await call('/auth/v1/token?grant_type=refresh_token',{refresh_token:s.refresh_token});
+    if(r.ok&&r.j.access_token){save(mk(r.j));paint();close();return}
+    save(null);open();
+  }catch(e){close()}   /* offline with a saved session: let the user in */
+}
+const _apply=apply;apply=function(){_apply();paint()};
+apply();boot();
+})();
+</script>
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js')
+/* smooth <details> */
+document.addEventListener('click',e=>{
+  const sm=e.target.closest&&e.target.closest('summary');if(!sm)return;
+  const d=sm.parentElement;if(!d||d.tagName!=='DETAILS')return;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches||!d.animate)return;
+  e.preventDefault();if(d._busy)return;d._busy=true;
+  const cs=getComputedStyle(d),pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+parseFloat(cs.borderTopWidth)+parseFloat(cs.borderBottomWidth);
+  const closedH=sm.offsetHeight+pad,o={duration:400,easing:'cubic-bezier(.2,.8,.2,1)'};
+  d.style.overflow='hidden';
+  const done=()=>{d._busy=false;d.style.overflow='';d.classList.remove('closing')};
+  if(!d.open){const from=d.offsetHeight;d.open=true;const to=d.offsetHeight;const a=d.animate({height:[from+'px',to+'px']},o);a.onfinish=a.oncancel=done}
+  else{const from=d.offsetHeight;d.classList.add('closing');const a=d.animate({height:[from+'px',closedH+'px']},o);a.onfinish=()=>{d.open=false;done()};a.oncancel=done}
+});
+
+/* ===== read-aloud (text-to-speech) for the Learn page ===== */
+T.ar.ttslisten='استمع';T.ar.ttsstop='إيقاف';T.ar.novoice='جهازك مفيهوش صوت للغة دي. نزّل صوت من إعدادات الفون (تحويل النص إلى كلام).';
+T.en.ttslisten='Listen';T.en.ttsstop='Stop';T.en.novoice='Your device has no voice for this language. Install one in the phone text-to-speech settings.';
+T.fr.ttslisten='Écouter';T.fr.ttsstop='Arrêter';T.fr.novoice='Votre appareil n’a pas de voix pour cette langue. Installez-en une dans les réglages de synthèse vocale.';
+T.de.ttslisten='Anhören';T.de.ttsstop='Stopp';T.de.novoice='Ihr Gerät hat keine Stimme für diese Sprache. Installieren Sie eine in den Text-to-Speech-Einstellungen.';
+T.es.ttslisten='Escuchar';T.es.ttsstop='Detener';T.es.novoice='Tu dispositivo no tiene voz para este idioma. Instala una en los ajustes de texto a voz.';
+const LANGTAG={ar:'ar-EG',en:'en-US',fr:'fr-FR',de:'de-DE',es:'es-ES'};
+let ttsTok=0,ttsBtn=null;
+const hasTTS=()=>'speechSynthesis' in window&&'SpeechSynthesisUtterance' in window;
+function ttsSet(b,on){b.replaceChildren(el('span',on?'\u23F9':'\u{1F50A}','ic'),el('span',t(on?'ttsstop':'ttslisten'),'lb'));b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)}
+function ttsStop(){ttsTok++;if(hasTTS()){try{speechSynthesis.cancel()}catch(e){}}if(ttsBtn){ttsSet(ttsBtn,false);ttsBtn=null}}
+function ttsText(d){
+  const c=d.cloneNode(true);
+  c.querySelectorAll('.speak,svg,img,figure,script,style,button').forEach(n=>n.remove());
+  c.querySelectorAll('p,li,h2,h3,h4,summary,div,tr,td,th,br').forEach(n=>n.append(document.createTextNode(' \n')));
+  return c.textContent.split('\n').map(x=>x.replace(/\s+/g,' ').trim()).filter(Boolean).map(x=>/[.!?\u061F:\u2026\u061B]$/.test(x)?x:x+'.');
+}
+function ttsChunks(lines){
+  const out=[];let cur='';
+  const add=x=>{if(cur&&(cur+' '+x).length>170){out.push(cur);cur=x}else cur=cur?cur+' '+x:x};
+  lines.forEach(l=>{if(l.length>170)l.split(/(?<=[.!?\u061F])\s+/).forEach(add);else add(l)});
+  if(cur)out.push(cur);return out;
+}
+function ttsToggle(btn,d){
+  if(btn===ttsBtn){ttsStop();return}
+  ttsStop();
+  const v=speechSynthesis.getVoices(),pref=LANGTAG[lang].toLowerCase();
+  const m=v.find(x=>x.lang.toLowerCase().replace('_','-')===pref)||v.find(x=>x.lang.toLowerCase().replace('_','-').startsWith(lang));
+  if(v.length&&!m){$('msg').textContent=t('novoice');return}
+  $('msg').textContent='';
+  const chunks=ttsChunks(ttsText(d)),tok=++ttsTok;let i=0;
+  ttsBtn=btn;ttsSet(btn,true);
+  const next=()=>{
+    if(tok!==ttsTok)return;
+    if(i>=chunks.length){ttsStop();return}
+    const u=new SpeechSynthesisUtterance(chunks[i++]);
+    u.lang=m?m.lang:LANGTAG[lang];if(m)u.voice=m;u.rate=.92;
+    u.onend=next;u.onerror=()=>{if(tok===ttsTok)ttsStop()};
+    speechSynthesis.speak(u);
+  };
+  setTimeout(next,60);
+}
+function addSpeak(){
+  if(!hasTTS())return;
+  document.querySelectorAll('#learn details').forEach(d=>{
+    const sm=d.querySelector('summary');if(!sm)return;
+    const b=el('button',null,'speak');b.type='button';ttsSet(b,false);
+    b.onclick=e=>{e.preventDefault();ttsToggle(b,d)};
+    sm.after(b);
+    d.addEventListener('toggle',()=>{if(!d.open&&ttsBtn&&d.contains(ttsBtn))ttsStop()});
+  });
+}
+if(hasTTS()){
+  new MutationObserver(()=>{if($('learn').hidden)ttsStop()}).observe($('learn'),{attributes:true,attributeFilter:['hidden']});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)ttsStop()});
+  try{speechSynthesis.getVoices();speechSynthesis.onvoiceschanged=()=>{}}catch(e){}
+}
+learnRender();
+
+/* copyright line */
+T.ar.copy='جميع الحقوق محفوظة';T.en.copy='All rights reserved';T.fr.copy='Tous droits réservés';T.de.copy='Alle Rechte vorbehalten';T.es.copy='Todos los derechos reservados';
+function renderCopy(){const x='\u00A9 '+new Date().getFullYear()+' UAS \u00B7 '+t('copy');document.querySelectorAll('.cp').forEach(e=>{e.textContent=x})}
+renderCopy();$('lang').addEventListener('change',renderCopy);
+
+/* contact page text */
+const CT={
+ ar:{contact:'اتصل بنا',chint:'اضغط على الرقم للاتصال، أو على الموقع لفتحه.',web:'الموقع الإلكتروني',tel:'التليفون الأرضي'},
+ en:{contact:'Contact us',chint:'Tap a number to call, or the website to open it.',web:'Website',tel:'Landline'},
+ fr:{contact:'Contactez-nous',chint:'Appuyez sur un numéro pour appeler ou sur le site pour l’ouvrir.',web:'Site web',tel:'Téléphone fixe'},
+ de:{contact:'Kontakt',chint:'Tippen Sie auf eine Nummer, um anzurufen, oder auf die Website, um sie zu öffnen.',web:'Webseite',tel:'Festnetz'},
+ es:{contact:'Contáctenos',chint:'Toca un número para llamar o el sitio web para abrirlo.',web:'Sitio web',tel:'Teléfono fijo'}
+};
+function renderContact(){const c=CT[lang]||CT.en;document.querySelectorAll('[data-ct]').forEach(e=>{e.textContent=c[e.dataset.ct]})}
+renderContact();$('lang').addEventListener('change',renderContact);
+
+/* gallery: categories now, products later */
+const GALLERY=[{id:'OTDR',items:[]},{id:'FIB',items:[]},{id:'RTU',items:[]}];
+/* a product looks like: {name:'...',desc:'...',img:'images/otdr-1.jpg'} */
+const GT={
+ ar:{soon:'المنتجات هتتضاف قريباً.',back:'رجوع',none:'قريباً',n:'منتج'},
+ en:{soon:'Products will be added soon.',back:'Back',none:'Coming soon',n:'products'},
+ fr:{soon:'Les produits seront bientôt ajoutés.',back:'Retour',none:'Bientôt',n:'produits'},
+ de:{soon:'Produkte werden bald hinzugefügt.',back:'Zurück',none:'Demnächst',n:'Produkte'},
+ es:{soon:'Los productos se añadirán pronto.',back:'Volver',none:'Próximamente',n:'productos'}
+};
+let gOpenId=null;
+function renderGallery(){
+  const g=GT[lang]||GT.en,cats=$('gcats');cats.replaceChildren();
+  GALLERY.forEach(c=>{
+    const b=el('button',null,'gcat');
+    b.append(el('b',c.id));if(c.items.length)b.append(el('span',c.items.length+' '+g.n));
+    b.onclick=()=>gOpen(c.id);cats.append(b);
+  });
+  $('gback').textContent='\u2190 '+g.back;
+  if(gOpenId)gOpen(gOpenId,true);
+}
+function gOpen(id,keep){
+  const g=GT[lang]||GT.en,c=GALLERY.find(x=>x.id===id);if(!c)return;
+  gOpenId=id;$('gcats').hidden=true;$('gprod').hidden=false;
+  if(!keep){const e=$('gprod');e.style.animation='none';void e.offsetWidth;e.style.animation=''}
+  $('gtitle').textContent=c.id;
+  const grid=$('ggrid');grid.replaceChildren();
+  if(!c.items.length)return;
+  c.items.forEach((x,i)=>{
+    const d=el('div',null,'gitem');d.style.animationDelay=(i*.06)+'s';
+    if(x.img){const im=el('img');im.src=x.img;im.alt=x.name||'';im.loading='lazy';d.append(im)}
+    const t=el('div');t.append(el('b',x.name||''));if(x.desc)t.append(el('small',x.desc));d.append(t);grid.append(d);
+  });
+}
+function gBack(){gOpenId=null;$('gprod').hidden=true;$('gcats').hidden=false}
+$('gback').onclick=gBack;
+new MutationObserver(()=>{if(!$('gallery').hidden)gBack()}).observe($('gallery'),{attributes:true,attributeFilter:['hidden']});
+renderGallery();$('lang').addEventListener('change',renderGallery);
+</script>
+</body>
+</html>
