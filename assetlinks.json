@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "com.otdr.traceanalyzer",
+        "sha256_cert_fingerprints": ["6D:CD:2C:91:40:CC:13:7D:35:FB:89:8C:F2:A4:EF:6A:F7:12:1E:8A:C6:FD:B0:23:F0:44:7F:64:D4:6A:4C:7F"]
+      }
+    }]
